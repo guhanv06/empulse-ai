@@ -1,0 +1,35 @@
+{
+  "entities": {
+    "Dataset": {
+      "title": "Dataset",
+      "description": "An uploaded and fully-analyzed employee review dataset for EmpulseAI workspace",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The custom title or file name of the dataset"
+        },
+        "uploadedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 string of when the file was processed"
+        },
+        "rowCount": {
+          "type": "integer",
+          "description": "Total feedback records parsed successfully in this pool"
+        },
+        "data": {
+          "type": "object",
+          "description": "Structured analysis payload containing parsed employee rows with RoBERTa sentiments, cluster TFIDF weights, and BERTopic themes"
+        }
+      },
+      "required": ["name", "uploadedAt", "rowCount", "data"]
+    }
+  },
+  "firestore": {
+    "users/{userId}/datasets/{datasetId}": {
+      "schema": "Dataset",
+      "description": "Stores analyzed text feedback datasets individually owned and written isomorphically per user account"
+    }
+  }
+}

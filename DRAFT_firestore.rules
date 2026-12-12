@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reuseable global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'password');
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity validation helper conforming to Blueprint validation constraints
+    function isValidDataset(data) {
+      return data.keys().hasAll(['name', 'uploadedAt', 'rowCount', 'data'])
+        && data.keys().size() == 4
+        && data.name is string && data.name.size() <= 256
+        && data.uploadedAt is string && data.uploadedAt.size() <= 128
+        && data.rowCount is int && data.rowCount >= 0
+        && data.data is map;
+    }
+
+    // Match statement for user datasets
+    match /users/{userId}/datasets/{datasetId} {
+      allow list, get: if isOwner(userId);
+      
+      allow create: if isOwner(userId) 
+        && isVerifiedUser() 
+        && isValidId(datasetId) 
+        && isValidDataset(incoming());
+
+      allow update: if isOwner(userId) 
+        && isVerifiedUser() 
+        && isValidDataset(incoming())
+        // Enforce immutability of creation dates or details on update
+        && incoming().uploadedAt == existing().uploadedAt
+        && incoming().rowCount == existing().rowCount;
+
+      allow delete: if isOwner(userId);
+    }
+  }
+}

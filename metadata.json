@@ -1,0 +1,6 @@
+{
+  "name": "EmpulseAI",
+  "description": "Professional HR employee sentiment analysis dashboard powered by RoBERTa scoring and BERTopic theme extraction.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
