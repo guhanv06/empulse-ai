@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { EmployeeReview, ClusterTfidf, TopicItem } from "../types";
-import { Tag, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import ExportDropdown from "./ExportDropdown";
 import {
   ResponsiveContainer,
@@ -26,22 +26,18 @@ interface TabClustersProps {
 
 export default function TabClusters({
   filteredRows,
-  unfilteredRows,
   tfidfData,
   bertopicData,
   metaClusters,
   onExportCSV,
   onExportJSON
 }: TabClustersProps) {
-  // Local Selected cluster state
   const [selectedCluster, setSelectedCluster] = useState<string>(metaClusters[0] || "Cluster 0");
 
-  // Filter rows belonging to selected cluster
   const clusterRows = useMemo(() => {
-    return filteredRows.filter(r => r.cluster === selectedCluster);
+    return filteredRows.filter((r) => r.cluster === selectedCluster);
   }, [filteredRows, selectedCluster]);
 
-  // Total cluster reviews
   const clusterTotalCount = clusterRows.length;
 
   // 1. Radar Chart for Selected Cluster
@@ -50,7 +46,7 @@ export default function TabClusters({
       { key: "work_life_balance", label: "Work-Life Balance" },
       { key: "compensation", label: "Compensation" },
       { key: "management", label: "Management" },
-      { key: "growth_opportunities", label: "Growth Ops" },
+      { key: "growth_opportunities", label: "Growth" },
       { key: "workforce_diversity", label: "Diversity" },
       { key: "work_satisfaction", label: "Satisfaction" }
     ];
@@ -69,7 +65,7 @@ export default function TabClusters({
     });
   }, [clusterRows, clusterTotalCount]);
 
-  // 3. Top Locations in Cluster (Mini counts)
+  // 2. Top Locations in Cluster
   const topLocations = useMemo(() => {
     const counts: Record<string, number> = {};
     clusterRows.forEach((r) => {
@@ -85,29 +81,7 @@ export default function TabClusters({
       .slice(0, 5);
   }, [clusterRows]);
 
-  // 4. Monthly average likes score trends inside this cluster
-  const monthlyTrends = useMemo(() => {
-    const map: Record<string, { month: string; sum: number; count: number }> = {};
-    
-    clusterRows.forEach((r) => {
-      if (!r.date) return;
-      const monthStr = r.date.substring(0, 7); // YYYY-MM
-      if (!map[monthStr]) {
-        map[monthStr] = { month: monthStr, sum: 0, count: 0 };
-      }
-      map[monthStr].sum += r.roberta_likes_score;
-      map[monthStr].count++;
-    });
-
-    return Object.values(map)
-      .map(m => ({
-        month: m.month,
-        "Avg Confidence": Number((m.sum / m.count).toFixed(3))
-      }))
-      .sort((a, b) => a.month.localeCompare(b.month));
-  }, [clusterRows]);
-
-  // 5. Keyword calculations from TF-IDF
+  // 3. Keyword calculations from TF-IDF
   const likesKeywords = useMemo(() => {
     const cData = tfidfData[selectedCluster];
     if (cData && Array.isArray(cData.likes)) {
@@ -124,17 +98,16 @@ export default function TabClusters({
     return [];
   }, [tfidfData, selectedCluster]);
 
-  // Proportional Font Size calculations for Key Word Clouds
   const getProportionalFontSize = (score: number, maxScore: number, minScore: number) => {
-    const minFont = 11;
-    const maxFont = 20;
+    const minFont = 12;
+    const maxFont = 19;
     if (maxScore === minScore) return "13px";
     const size = minFont + ((score - minScore) / (maxScore - minScore)) * (maxFont - minFont);
     return `${Math.round(size)}px`;
   };
 
   const likesFontSizesMetrics = useMemo(() => {
-    const scores = likesKeywords.map(k => k.score);
+    const scores = likesKeywords.map((k) => k.score);
     return {
       max: Math.max(...scores, 1),
       min: Math.min(...scores, 0)
@@ -142,14 +115,14 @@ export default function TabClusters({
   }, [likesKeywords]);
 
   const dislikesFontSizesMetrics = useMemo(() => {
-    const scores = dislikesKeywords.map(k => k.score);
+    const scores = dislikesKeywords.map((k) => k.score);
     return {
       max: Math.max(...scores, 1),
       min: Math.min(...scores, 0)
     };
   }, [dislikesKeywords]);
 
-  // 6. Topic matching for BERTopic insights (filter those matching keywords or related to cluster)
+  // 4. Topic matching for BERTopic insights
   const filteredLikesTopics = useMemo(() => {
     const list = bertopicData.likes_topics || [];
     const idx = metaClusters.indexOf(selectedCluster);
@@ -168,98 +141,126 @@ export default function TabClusters({
     return list;
   }, [bertopicData, selectedCluster, metaClusters]);
 
-  // Max count of topic item to render counts reasonably
   const maxTopicCount = useMemo(() => {
     const all = [...(bertopicData.likes_topics || []), ...(bertopicData.dislikes_topics || [])];
-    return Math.max(...all.map(t => t.count), 1);
+    return Math.max(...all.map((t) => t.count), 1);
   }, [bertopicData]);
 
+  const formatClusterName = (cluster: string) => {
+    if (cluster === "Cluster 0" || cluster === "cluster_0") return "Remote & Schedule Balance";
+    if (cluster === "Cluster 1" || cluster === "cluster_1") return "Benefits & Welfare";
+    if (cluster === "Cluster 2" || cluster === "cluster_2") return "Careers & Structural Silos";
+    if (cluster === "Cluster 3" || cluster === "cluster_3") return "Management & Culture";
+    return cluster;
+  };
 
   return (
     <div className="flex flex-col gap-6" id="tab-clusters-content">
-      {/* Cluster Pill Ribbon Selector */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4" id="cluster-selector-ribbon">
+      {/* Cluster Selector Ribbon */}
+      <div
+        className="flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+        id="cluster-selector-ribbon"
+      >
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-bold font-display text-[#475569] uppercase tracking-wider">Thematic Focus:</span>
-          <div className="flex gap-2 flex-wrap">
-            {metaClusters.map((cluster) => {
-              const isSelected = selectedCluster === cluster;
-              return (
-                <button
-                  key={cluster}
-                  onClick={() => setSelectedCluster(cluster)}
-                  className={`text-xs font-semibold px-4 py-2 rounded-xl border transition-all duration-150 cursor-pointer ${
-                    isSelected
-                      ? "bg-[#3B82F6]/10 text-[#2563EB] border-[#3B82F6] shadow-xs font-bold"
-                      : "bg-[#FFFFFF] text-[#475569] border-[#E2E8F0] hover:text-[#0F172A] hover:border-[#CBD5E1]"
-                  }`}
-                >
-                  {cluster === "Cluster 0" || cluster === "cluster_0" ? "Remote & Schedule Balance" : 
-                   cluster === "Cluster 1" || cluster === "cluster_1" ? "Benefits & Welfare Stress" :
-                   cluster === "Cluster 2" || cluster === "cluster_2" ? "Careers & Structural Silos" : 
-                   cluster === "Cluster 3" || cluster === "cluster_3" ? "Management & Culture Hub" : cluster}
-                </button>
-              );
-            })}
-          </div>
+          {metaClusters.map((cluster) => {
+            const isSelected = selectedCluster === cluster;
+            return (
+              <button
+                key={cluster}
+                type="button"
+                onClick={() => setSelectedCluster(cluster)}
+                className={`text-sm font-medium px-4 py-2 rounded-lg border transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                  isSelected
+                    ? "bg-[#EFF6FF] text-[#2563EB] border-[#3B82F6] font-semibold"
+                    : "bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A] hover:border-[#CBD5E1]"
+                }`}
+              >
+                {formatClusterName(cluster)}
+              </button>
+            );
+          })}
         </div>
-        
+
         <ExportDropdown onExportCSV={onExportCSV} onExportJSON={onExportJSON} />
       </div>
 
       {clusterTotalCount === 0 ? (
-        <div className="p-12 border border-dashed border-[#CBD5E1] bg-[#FFFFFF] rounded-2xl text-center text-sm font-sans text-[#475569]">
-          <AlertCircle className="w-8 h-8 text-[#EF4444] mx-auto mb-2 animate-bounce" />
-          No feedback currently falls under {selectedCluster} based on selected filters.
+        <div className="p-12 border border-dashed border-[#CBD5E1] bg-white rounded-xl text-center">
+          <AlertCircle className="w-7 h-7 text-[#64748B] mx-auto mb-3" />
+          <p className="text-sm font-medium text-[#0F172A]">No reviews in this cluster</p>
+          <p className="text-xs text-[#64748B] mt-1">
+            No feedback matches {formatClusterName(selectedCluster)} under the current active filters.
+          </p>
         </div>
       ) : (
         <>
-
-
           {/* ROW 1: SNAPSHOT (2 Columns) */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* Radar metrics */}
-            <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl p-5 flex flex-col justify-between shadow-xs">
+            <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 flex flex-col justify-between shadow-2xs">
               <div>
-                <h4 className="text-[11px] font-bold font-display text-[#0F172A] uppercase tracking-wider text-left">SATISFACTION DEVIATIONS</h4>
-                <p className="text-[11px] text-[#475569] mt-0.5 text-left">Performance weights mapped to radar segments</p>
+                <h4 className="text-[15px] font-semibold font-display text-[#0F172A] text-left">
+                  Satisfaction Dimensions
+                </h4>
+                <p className="text-xs text-[#64748B] mt-1 text-left">
+                  Average sub-metric ratings (1–5) for this thematic cluster
+                </p>
               </div>
-              <div className="h-[180px] w-full mt-2">
+              <div className="h-[220px] w-full mt-3">
                 <ResponsiveContainer width="100%" height="100%">
-                  <RadarChart cx="50%" cy="50%" outerRadius="75%" data={radarData}>
+                  <RadarChart cx="50%" cy="50%" outerRadius="74%" data={radarData}>
                     <PolarGrid stroke="#E2E8F0" strokeWidth={1} />
-                    <PolarAngleAxis dataKey="subject" stroke="#475569" fontSize={8} fontFamily="Inter" />
+                    <PolarAngleAxis
+                      dataKey="subject"
+                      stroke="#475569"
+                      tick={{ fill: "#475569", fontSize: 11, fontFamily: "DM Sans, sans-serif" }}
+                    />
                     <PolarRadiusAxis
                       angle={30}
                       domain={[0, 5]}
                       tickCount={6}
-                      stroke="#94A3B8"
-                      tick={{ fill: "#64748B", fontSize: 8, fontFamily: "JetBrains Mono", fontWeight: 500 }}
+                      stroke="#CBD5E1"
+                      tick={{ fill: "#64748B", fontSize: 10, fontFamily: "IBM Plex Mono, monospace" }}
                     />
-                    <Radar name="Cluster Avg" dataKey="A" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.15} />
+                    <Radar
+                      name="Cluster Average"
+                      dataKey="A"
+                      stroke="#3B82F6"
+                      strokeWidth={2}
+                      fill="#3B82F6"
+                      fillOpacity={0.14}
+                    />
                   </RadarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            {/* Top location mini bars */}
-            <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl p-5 flex flex-col justify-between shadow-xs">
-              <div>
-                <div className="flex justify-between items-center">
-                  <h4 className="text-[11px] font-bold font-display text-[#0F172A] uppercase tracking-wider text-left">TOP GEOGRAPHIES</h4>
-                  <span className="text-[9px] font-bold text-[#F59E0B] bg-[#FEF3C7] px-2 py-0.5 rounded-full">SITED DATA</span>
+            {/* Top Geographies */}
+            <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 flex flex-col justify-between shadow-2xs">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h4 className="text-[15px] font-semibold font-display text-[#0F172A] text-left">
+                    Top Locations
+                  </h4>
+                  <p className="text-xs text-[#64748B] mt-1 text-left">
+                    Office distribution represented in this group ({clusterTotalCount} reviews)
+                  </p>
                 </div>
-                <p className="text-[11px] text-[#475569] mt-0.5 text-left">Office counts present in this thematic group</p>
               </div>
-              <div className="flex flex-col gap-3 mt-4 grow justify-center">
+              <div className="flex flex-col gap-4 mt-5 grow justify-center">
                 {topLocations.map(({ place, count, ratio }) => (
                   <div key={place} className="flex flex-col gap-1.5">
-                    <div className="flex justify-between text-xs text-[#475569]">
+                    <div className="flex justify-between text-xs">
                       <span className="text-[#0F172A] font-medium">{place}</span>
-                      <span className="font-mono text-[11px]">{count} reviews</span>
+                      <span className="font-mono text-[#64748B] tabular-nums">
+                        {count} {count === 1 ? "review" : "reviews"}
+                      </span>
                     </div>
                     <div className="w-full bg-[#F1F5F9] h-2 rounded-full overflow-hidden">
-                      <div className="bg-[#10B981] h-full rounded-full" style={{ width: `${ratio}%` }}></div>
+                      <div
+                        className="bg-[#10B981] h-full rounded-full transition-all duration-300"
+                        style={{ width: `${ratio}%` }}
+                      />
                     </div>
                   </div>
                 ))}
@@ -268,23 +269,32 @@ export default function TabClusters({
           </div>
 
           {/* ROW 2: KEYWORD PANELS (TF-IDF Clouds) */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* Likes Keywords */}
-            <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl p-5 flex flex-col justify-between shadow-xs">
+            <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 flex flex-col justify-between shadow-2xs">
               <div>
-                <h4 className="text-xs font-bold font-display text-[#059669] uppercase tracking-wider text-left">▲ LIKES — RECURRENT KEYWORDS</h4>
-                <p className="text-xs text-[#475569] mt-1 text-left">Nouns extracted via TF-IDF over positive aspects of employee feedback</p>
+                <h4 className="text-[15px] font-semibold font-display text-[#0F172A] text-left flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" />
+                  Positive Key Drivers
+                </h4>
+                <p className="text-xs text-[#64748B] mt-1 text-left">
+                  High-specificity TF-IDF terms extracted from employee likes
+                </p>
               </div>
-              <div className="flex flex-wrap gap-2 gap-y-3 p-4 bg-[#F8FAFC] rounded-2xl my-4 justify-center items-center h-48 overflow-y-auto select-none border border-[#F1F5F9]">
+              <div className="flex flex-wrap gap-2 p-5 bg-[#F8FAFC] rounded-lg my-4 justify-center items-center min-h-[180px] max-h-56 overflow-y-auto select-none border border-[#F1F5F9]">
                 {likesKeywords.length === 0 ? (
                   <span className="text-xs text-[#64748B]">Insufficient keyword text</span>
                 ) : (
                   likesKeywords.map((k) => {
-                    const size = getProportionalFontSize(k.score, likesFontSizesMetrics.max, likesFontSizesMetrics.min);
+                    const size = getProportionalFontSize(
+                      k.score,
+                      likesFontSizesMetrics.max,
+                      likesFontSizesMetrics.min
+                    );
                     return (
                       <span
                         key={k.term}
-                        className="bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] px-2.5 py-1 rounded-lg cursor-pointer hover:border-[#34D399] hover:bg-[#D1FAE5] transition-all font-sans font-medium hover:scale-[1.03] transform duration-100"
+                        className="bg-[#ECFDF5] border border-[#A7F3D0]/80 text-[#047857] px-2.5 py-1 rounded-md cursor-default hover:border-[#34D399] transition-colors font-medium"
                         style={{ fontSize: size }}
                         title={`TF-IDF Weight: ${k.score.toFixed(4)}`}
                       >
@@ -294,27 +304,36 @@ export default function TabClusters({
                   })
                 )}
               </div>
-              <p className="text-[10px] text-[#64748B] text-left italic">
-                * Font size represents specific metric density within this theme (TF-IDF Scored)
+              <p className="text-xs text-[#64748B] text-left">
+                Text size scales with TF-IDF term prominence within this cluster.
               </p>
             </div>
 
             {/* Dislikes Keywords */}
-            <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl p-5 flex flex-col justify-between shadow-xs">
+            <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 flex flex-col justify-between shadow-2xs">
               <div>
-                <h4 className="text-xs font-bold font-display text-[#DC2626] uppercase tracking-wider text-left">▼ DISLIKES — THREAT RECURRENT KEYWORDS</h4>
-                <p className="text-xs text-[#475569] mt-1 text-left">Negative terms and systemic constraints highlighted in reviews</p>
+                <h4 className="text-[15px] font-semibold font-display text-[#0F172A] text-left flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#EF4444] shrink-0" />
+                  Recurring Friction Terms
+                </h4>
+                <p className="text-xs text-[#64748B] mt-1 text-left">
+                  High-specificity TF-IDF terms surfaced from employee dislikes
+                </p>
               </div>
-              <div className="flex flex-wrap gap-2 gap-y-3 p-4 bg-[#F8FAFC] rounded-2xl my-4 justify-center items-center h-48 overflow-y-auto select-none border border-[#F1F5F9]">
+              <div className="flex flex-wrap gap-2 p-5 bg-[#F8FAFC] rounded-lg my-4 justify-center items-center min-h-[180px] max-h-56 overflow-y-auto select-none border border-[#F1F5F9]">
                 {dislikesKeywords.length === 0 ? (
                   <span className="text-xs text-[#64748B]">Insufficient keyword text</span>
                 ) : (
                   dislikesKeywords.map((k) => {
-                    const size = getProportionalFontSize(k.score, dislikesFontSizesMetrics.max, dislikesFontSizesMetrics.min);
+                    const size = getProportionalFontSize(
+                      k.score,
+                      dislikesFontSizesMetrics.max,
+                      dislikesFontSizesMetrics.min
+                    );
                     return (
                       <span
                         key={k.term}
-                        className="bg-[#FEF2F2] border border-[#FCA5A5] text-[#DC2626] px-2.5 py-1 rounded-lg cursor-pointer hover:border-[#F87171] hover:bg-[#FEE2E2] transition-all font-sans font-medium hover:scale-[1.03] transform duration-100"
+                        className="bg-[#FEF2F2] border border-[#FCA5A5]/80 text-[#DC2626] px-2.5 py-1 rounded-md cursor-default hover:border-[#F87171] transition-colors font-medium"
                         style={{ fontSize: size }}
                         title={`TF-IDF Weight: ${k.score.toFixed(4)}`}
                       >
@@ -324,112 +343,111 @@ export default function TabClusters({
                   })
                 )}
               </div>
-              <p className="text-[10px] text-[#64748B] text-left italic">
-                * Vocabulary weights of complaint phrases present under this segment
+              <p className="text-xs text-[#64748B] text-left">
+                Text size scales with TF-IDF term prominence across reported pain points.
               </p>
             </div>
           </div>
 
-          {/* ROW 3: BERTOPIC INSIGHTS Themes */}
-          <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-2xl p-5 shadow-xs">
-            <div className="border-b border-[#F1F5F9] pb-3 mb-4">
-              <h3 className="text-xs font-bold font-display text-[#0F172A] tracking-wider text-left uppercase">BERTOPIC DISCOVERED THEMES</h3>
-              <p className="text-xs text-[#475569] mt-0.5 text-left">Automatically clustered topic segments discovered in free-text corpuses using BERTopic</p>
+          {/* ROW 3: BERTOPIC DISCOVERED THEMES */}
+          <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-2xs">
+            <div className="border-b border-[#F1F5F9] pb-4 mb-5">
+              <h3 className="text-[15px] font-semibold font-display text-[#0F172A] text-left">
+                Discovered Topics (BERTopic)
+              </h3>
+              <p className="text-xs text-[#64748B] mt-1 text-left">
+                Coherent thematic clusters automatically extracted from open-ended feedback
+              </p>
             </div>
-            
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Likes Topics column */}
-              <div className="flex flex-col gap-3">
-                <div className="bg-[#ECFDF5] border border-[#A7F3D0] text-[#059669] py-2 px-4 rounded-xl text-xs font-bold tracking-wider uppercase text-left">
-                  ▲ Clustered Likes Topics (Our Strengths)
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              {/* Likes Topics Column */}
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center gap-2 pb-2 border-b border-[#ECFDF5]">
+                  <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+                  <h4 className="text-sm font-semibold text-[#059669]">Strengths & Positive Themes</h4>
                 </div>
                 {filteredLikesTopics.length === 0 ? (
-                  <p className="text-xs text-[#475569] font-sans py-8 text-center bg-[#F8FAFC] rounded-2xl border border-[#F1F5F9]">Insufficient text details for thematic modeling in this segment</p>
+                  <p className="text-xs text-[#64748B] py-8 text-center">
+                    Insufficient text volume for topic modeling in this cluster.
+                  </p>
                 ) : (
-                  filteredLikesTopics.map((topic) => (
-                    <div key={topic.topic_id} className="rounded-2xl bg-[#FFFFFF] border border-[#E2E8F0] p-4 flex flex-col gap-3 shadow-xs">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Tag className="w-3.5 h-3.5 text-[#10B981]" />
-                          <span className="text-xs font-bold text-[#0F172A] text-left">{topic.name}</span>
+                  <div className="divide-y divide-[#F1F5F9]">
+                    {filteredLikesTopics.map((topic) => (
+                      <div key={topic.topic_id} className="py-3.5 first:pt-0 last:pb-0 flex flex-col gap-3">
+                        <div className="flex items-baseline justify-between gap-4">
+                          <span className="text-sm font-semibold text-[#0F172A] text-left">{topic.name}</span>
+                          <span className="text-xs font-mono text-[#64748B] tabular-nums shrink-0">
+                            {topic.count} reviews
+                          </span>
                         </div>
-                        <span className="bg-[#E0F2FE] text-[#0369A1] text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
-                          {topic.count} reviews
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5 py-1">
-                        {topic.words.map((w) => {
-                          const wSize = 11 + w.weight * 5;
-                          return (
+                        <div className="flex flex-wrap gap-1.5">
+                          {topic.words.map((w) => (
                             <span
                               key={w.word}
-                              className="bg-[#F1F5F9] hover:bg-[#E2E8F0] border border-[#E2E8F0] text-[#334155] text-[11px] font-mono px-2 py-0.5 rounded-md cursor-pointer transition-colors"
-                              style={{ fontSize: `${wSize}px` }}
-                              title={`Word Influence Weight: ${w.weight.toFixed(3)}`}
+                              className="bg-[#F8FAFC] border border-[#E2E8F0] text-[#334155] text-xs font-mono px-2 py-0.5 rounded-md"
+                              title={`Word Weight: ${w.weight.toFixed(3)}`}
                             >
                               {w.word}
                             </span>
-                          );
-                        })}
-                      </div>
-                      {/* Count filler bar */}
-                      <div className="flex flex-col gap-1 mt-1">
+                          ))}
+                        </div>
                         <div className="bg-[#F1F5F9] h-1.5 rounded-full w-full overflow-hidden">
-                          <div className="bg-[#3B82F6] h-full rounded" style={{ width: `${(topic.count / maxTopicCount) * 100}%` }}></div>
+                          <div
+                            className="bg-[#3B82F6] h-full rounded-full"
+                            style={{ width: `${(topic.count / maxTopicCount) * 100}%` }}
+                          />
                         </div>
                       </div>
-                    </div>
-                  ))
+                    ))}
+                  </div>
                 )}
               </div>
 
-              {/* Dislikes Topics column */}
-              <div className="flex flex-col gap-3">
-                <div className="bg-[#FEF2F2] border border-[#FCA5A5] text-[#DC2626] py-2 px-4 rounded-xl text-xs font-bold tracking-wider uppercase text-left">
-                  ▼ Clustered Dislikes Topics (Employee Struggles)
+              {/* Dislikes Topics Column */}
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center gap-2 pb-2 border-b border-[#FEF2F2]">
+                  <span className="w-2 h-2 rounded-full bg-[#EF4444]" />
+                  <h4 className="text-sm font-semibold text-[#DC2626]">Pain Points & Risk Themes</h4>
                 </div>
                 {filteredDislikesTopics.length === 0 ? (
-                  <p className="text-xs text-[#475569] font-sans py-8 text-center bg-[#F8FAFC] rounded-2xl border border-[#F1F5F9]">Insufficient text details for thematic modeling in this segment</p>
+                  <p className="text-xs text-[#64748B] py-8 text-center">
+                    Insufficient text volume for topic modeling in this cluster.
+                  </p>
                 ) : (
-                  filteredDislikesTopics.map((topic) => (
-                    <div key={topic.topic_id} className="rounded-2xl bg-[#FFFFFF] border border-[#E2E8F0] p-4 flex flex-col gap-3 shadow-xs">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Tag className="w-3.5 h-3.5 text-[#EF4444]" />
-                          <span className="text-xs font-bold text-[#0F172A] text-left">{topic.name}</span>
+                  <div className="divide-y divide-[#F1F5F9]">
+                    {filteredDislikesTopics.map((topic) => (
+                      <div key={topic.topic_id} className="py-3.5 first:pt-0 last:pb-0 flex flex-col gap-3">
+                        <div className="flex items-baseline justify-between gap-4">
+                          <span className="text-sm font-semibold text-[#0F172A] text-left">{topic.name}</span>
+                          <span className="text-xs font-mono text-[#64748B] tabular-nums shrink-0">
+                            {topic.count} reviews
+                          </span>
                         </div>
-                        <span className="bg-[#E0F2FE] text-[#0369A1] text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
-                          {topic.count} reviews
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5 py-1">
-                        {topic.words.map((w) => {
-                          const wSize = 11 + w.weight * 5;
-                          return (
+                        <div className="flex flex-wrap gap-1.5">
+                          {topic.words.map((w) => (
                             <span
                               key={w.word}
-                              className="bg-[#F1F5F9] hover:bg-[#E2E8F0] border border-[#E2E8F0] text-[#334155] text-[11px] font-mono px-2 py-0.5 rounded-md cursor-pointer transition-colors"
-                              style={{ fontSize: `${wSize}px` }}
-                              title={`Word Influence Weight: ${w.weight.toFixed(3)}`}
+                              className="bg-[#F8FAFC] border border-[#E2E8F0] text-[#334155] text-xs font-mono px-2 py-0.5 rounded-md"
+                              title={`Word Weight: ${w.weight.toFixed(3)}`}
                             >
                               {w.word}
                             </span>
-                          );
-                        })}
-                      </div>
-                      {/* Count filler bar */}
-                      <div className="flex flex-col gap-1 mt-1">
+                          ))}
+                        </div>
                         <div className="bg-[#F1F5F9] h-1.5 rounded-full w-full overflow-hidden">
-                          <div className="bg-[#EF4444] h-full rounded" style={{ width: `${(topic.count / maxTopicCount) * 100}%` }}></div>
+                          <div
+                            className="bg-[#EF4444] h-full rounded-full"
+                            style={{ width: `${(topic.count / maxTopicCount) * 100}%` }}
+                          />
                         </div>
                       </div>
-                    </div>
-                  ))
+                    ))}
+                  </div>
                 )}
               </div>
             </div>
           </div>
-
         </>
       )}
     </div>

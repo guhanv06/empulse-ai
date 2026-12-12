@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { EmployeeReview } from "../types";
-import { Search, ChevronLeft, ChevronRight, Eye, X, MapPin, Briefcase, Filter } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight, Eye, X, ArrowUpDown } from "lucide-react";
 import ExportDropdown from "./ExportDropdown";
 
 interface TabReviewsProps {
@@ -10,18 +10,13 @@ interface TabReviewsProps {
 }
 
 export default function TabReviews({ filteredRows, onExportCSV, onExportJSON }: TabReviewsProps) {
-  // Search state
   const [search, setSearch] = useState("");
-  // Sort state (native contextual sorting on list tab!)
   const [sortBy, setSortBy] = useState<"date" | "rating" | "likes_score" | "dislikes_score">("date");
-  // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
   const rowsPerPage = 20;
 
-  // Drawer modal details
   const [selectedReview, setSelectedReview] = useState<EmployeeReview | null>(null);
 
-  // Apply Search filter
   const searchedRows = useMemo(() => {
     if (!search.trim()) return filteredRows;
     const s = search.toLowerCase();
@@ -37,7 +32,6 @@ export default function TabReviews({ filteredRows, onExportCSV, onExportJSON }: 
     });
   }, [filteredRows, search]);
 
-  // Apply Tabular Sort
   const sortedRows = useMemo(() => {
     const list = [...searchedRows];
     if (sortBy === "date") {
@@ -52,11 +46,9 @@ export default function TabReviews({ filteredRows, onExportCSV, onExportJSON }: 
     return list;
   }, [searchedRows, sortBy]);
 
-  // Pagination bounds
   const totalPages = Math.ceil(sortedRows.length / rowsPerPage);
-  
+
   const currentTableRows = useMemo(() => {
-    // Reset page if bounds violated
     const page = Math.min(currentPage, Math.max(totalPages, 1));
     const start = (page - 1) * rowsPerPage;
     return sortedRows.slice(start, start + rowsPerPage);
@@ -70,87 +62,81 @@ export default function TabReviews({ filteredRows, onExportCSV, onExportJSON }: 
     }
   };
 
-  // Colored labels helper
-  const getLikesBadgeStyle = (label: string) => {
-    if (label === "Positive") return "bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]";
-    if (label === "Negative") return "bg-[#FEF2F2] text-[#DC2626] border-[#FCA5A5]";
-    return "bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]";
-  };
-
-  const getLikesBarFill = (label: string) => {
-    if (label === "Positive") return "bg-[#10B981]";
-    if (label === "Negative") return "bg-[#EF4444]";
-    return "bg-[#94A3B8]";
+  const getSentimentTextColor = (label: string) => {
+    if (label === "Positive") return "text-[#059669]";
+    if (label === "Negative") return "text-[#DC2626]";
+    return "text-[#64748B]";
   };
 
   return (
-    <div className="flex flex-col gap-4 relative" id="tab-reviews-content">
-      {/* Top Search, Sort, and Export bar */}
-      <div className="flex flex-col md:flex-row gap-4 justify-between items-center bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-xs" id="filters-search-bar">
-        {/* Search input to let HR find feedback easily */}
+    <div className="flex flex-col gap-5 relative" id="tab-reviews-content">
+      {/* Top Search, Sort, and Export Bar */}
+      <div
+        className="flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-2xs"
+        id="filters-search-bar"
+      >
         <div className="relative w-full md:w-96">
-          <Search className="absolute left-3.5 top-3 w-4 h-4 text-[#64748B]" />
+          <Search className="absolute left-3.5 top-2.5 w-4 h-4 text-[#94A3B8]" />
           <input
             type="text"
-            placeholder="Search keywords, names, or locations in reviews..."
+            placeholder="Search reviews, employees, departments, or locations..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
-              setCurrentPage(1); // Reset page on filter
+              setCurrentPage(1);
             }}
-            className="w-full bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] rounded-xl pl-10 pr-4 py-2.5 focus:border-[#3B82F6] focus:bg-white focus:outline-none placeholder-[#94A3B8]"
+            className="w-full bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-[#0F172A] rounded-lg pl-10 pr-4 py-2 focus:border-[#3B82F6] focus:bg-white focus:ring-2 focus:ring-[#3B82F6]/15 focus:outline-none placeholder-[#94A3B8] transition-all"
           />
         </div>
 
-        {/* Content Actions: Sorter, Item Count, Export */}
-        <div className="flex flex-col sm:flex-row items-center gap-3 justify-end w-full md:w-auto">
-          {/* Sorter Selector */}
-          <div className="flex items-center gap-2 bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-1.5 rounded-xl w-full sm:w-auto">
-            <Filter className="w-3.5 h-3.5 text-[#475569]" />
-            <span className="text-xs font-bold font-display text-[#475569] uppercase select-none whitespace-nowrap">Sort:</span>
+        <div className="flex flex-wrap items-center gap-3 justify-between md:justify-end">
+          <div className="flex items-center gap-2 bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2 rounded-lg">
+            <ArrowUpDown className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+            <span className="text-xs text-[#64748B] select-none whitespace-nowrap">Sort by</span>
             <select
               value={sortBy}
               onChange={(e: any) => setSortBy(e.target.value)}
-              className="bg-transparent border-none text-xs text-[#0F172A] font-semibold focus:outline-none cursor-pointer"
+              className="bg-transparent border-none text-xs text-[#0F172A] font-medium focus:outline-none cursor-pointer"
             >
               <option value="date">Latest entries</option>
               <option value="rating">Overall rating (highest)</option>
-              <option value="likes_score">Likes power</option>
-              <option value="dislikes_score">Dislikes power</option>
+              <option value="likes_score">Likes confidence</option>
+              <option value="dislikes_score">Dislikes confidence</option>
             </select>
           </div>
 
-          <span className="text-xs font-semibold text-[#475569] whitespace-nowrap hidden sm:inline">
-            Showing <span className="text-[#0F172A] font-bold">{sortedRows.length}</span> reviews
+          <span className="text-xs text-[#64748B] whitespace-nowrap hidden sm:inline tabular-nums">
+            <span className="text-[#0F172A] font-semibold">{sortedRows.length.toLocaleString()}</span> reviews
           </span>
+
           <ExportDropdown onExportCSV={onExportCSV} onExportJSON={onExportJSON} />
         </div>
       </div>
 
-      {/* Main Table Card wrapper */}
-      <div className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden shadow-xs">
-        <div className="overflow-x-auto min-h-[400px]">
+      {/* Main Data Table */}
+      <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-2xs">
+        <div className="overflow-x-auto min-h-[420px]">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50/75 border-b border-[#E2E8F0] text-[10px] font-bold text-[#475569] uppercase tracking-wider select-none">
-                <th className="py-3 px-4 w-10 text-center">#</th>
-                <th className="py-3 px-4">Employee Name</th>
-                <th className="py-3 px-4">Geography</th>
-                <th className="py-3 px-4">Department</th>
-                <th className="py-3 px-4">Employment</th>
-                <th className="py-3 px-4 text-center">Overall Rating</th>
-                <th className="py-3 px-4">Likes Commentary (RoBERTa)</th>
-                <th className="py-3 px-4">Dislikes Commentary (RoBERTa)</th>
-                <th className="py-3 px-4">Cluster Theme</th>
-                <th className="py-3 px-4 text-right">Date</th>
-                <th className="py-3 px-4 text-center w-14">Action</th>
+              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#475569] select-none">
+                <th className="py-3.5 px-4 w-12 text-right font-mono">#</th>
+                <th className="py-3.5 px-4 whitespace-nowrap">Employee</th>
+                <th className="py-3.5 px-4 whitespace-nowrap">Location</th>
+                <th className="py-3.5 px-4 whitespace-nowrap">Department</th>
+                <th className="py-3.5 px-4 whitespace-nowrap">Employment</th>
+                <th className="py-3.5 px-4 text-right whitespace-nowrap">Overall Rating</th>
+                <th className="py-3.5 px-4 whitespace-nowrap">Likes (RoBERTa)</th>
+                <th className="py-3.5 px-4 whitespace-nowrap">Dislikes (RoBERTa)</th>
+                <th className="py-3.5 px-4 whitespace-nowrap">Cluster</th>
+                <th className="py-3.5 px-4 text-right whitespace-nowrap">Date</th>
+                <th className="py-3.5 px-4 text-center w-14 whitespace-nowrap">Details</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F1F5F9]">
               {currentTableRows.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="py-24 text-center text-sm font-sans text-[#64748B]">
-                    No employee reviews match your query. Try broadening your terms.
+                  <td colSpan={11} className="py-20 text-center text-sm text-[#64748B]">
+                    No employee reviews match your search query.
                   </td>
                 </tr>
               ) : (
@@ -158,64 +144,75 @@ export default function TabReviews({ filteredRows, onExportCSV, onExportJSON }: 
                   <tr
                     key={row.id}
                     onClick={() => setSelectedReview(row)}
-                    className="group hover:bg-slate-50/75 text-xs transition-colors cursor-pointer"
-                    style={{ borderLeft: `3px solid ${row.roberta_likes_label === "Positive" ? "#10B981" : row.roberta_likes_label === "Negative" ? "#EF4444" : "#94A3B8"}` }}
+                    className="group hover:bg-[#F8FAFC] text-[13px] transition-colors cursor-pointer"
                   >
-                    <td className="py-3 px-4 text-center font-mono text-[#64748B] font-semibold">{row.id}</td>
-                    <td className="py-3 px-4 font-sans font-bold text-[#0F172A] group-hover:text-[#3B82F6] transition-colors">{row.name}</td>
-                    <td className="py-3 px-4 font-sans text-[#334155]">{row.place}</td>
-                    <td className="py-3 px-4 font-sans text-[#475569]/95 font-medium">{row.department}</td>
-                    <td className="py-3 px-4 font-sans text-[#475569]">{row.job_type}</td>
-                    
-                    {/* Overall Rating and mini badge */}
-                    <td className="py-3 px-4 text-center">
-                      <span className="text-[#0F172A] bg-slate-100 px-2 py-0.5 rounded-md font-mono font-bold text-[11px] border border-[#E2E8F0]">
-                        {row.overall_rating}
-                      </span>
+                    <td className="py-3.5 px-4 text-right font-mono text-xs text-[#64748B] tabular-nums">
+                      {row.id}
                     </td>
-                    
-                    {/* RoBERTa Likes Badge + progress */}
-                    <td className="py-3 px-4 max-w-xs">
-                      <div className="flex flex-col gap-1.5">
-                        <p className="text-[#334155]/95 font-sans italic truncate block max-w-[200px]" title={row.likes}>
-                          {row.likes ? `"${row.likes}"` : "—"}
+                    <td className="py-3.5 px-4 font-semibold text-[#0F172A] group-hover:text-[#3B82F6] transition-colors whitespace-nowrap">
+                      {row.name}
+                    </td>
+                    <td className="py-3.5 px-4 text-[#475569] whitespace-nowrap">{row.place}</td>
+                    <td className="py-3.5 px-4 text-[#334155] font-medium whitespace-nowrap">{row.department}</td>
+                    <td className="py-3.5 px-4 text-[#64748B] whitespace-nowrap">{row.job_type}</td>
+
+                    {/* Overall Rating — plain number */}
+                    <td className="py-3.5 px-4 text-right font-mono font-semibold text-[#0F172A] tabular-nums">
+                      {row.overall_rating}
+                    </td>
+
+                    {/* RoBERTa Likes */}
+                    <td className="py-3.5 px-4 max-w-[240px]">
+                      <div className="flex flex-col gap-1">
+                        <p className="text-[#334155] truncate max-w-[220px]" title={row.likes}>
+                          {row.likes || "—"}
                         </p>
-                        <div className="flex items-center gap-1.5">
-                          <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-md border text-center font-display tracking-wide ${getLikesBadgeStyle(row.roberta_likes_label)}`}>
+                        <div className="flex items-center gap-1.5 text-[11px]">
+                          <span className={`font-medium ${getSentimentTextColor(row.roberta_likes_label)}`}>
                             {row.roberta_likes_label}
                           </span>
-                          <span className="text-[9px] font-mono font-semibold text-[#64748B]/80">Score: {row.roberta_likes_score.toFixed(2)}</span>
+                          <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
+                          <span className="font-mono text-[#64748B] tabular-nums">
+                            {row.roberta_likes_score.toFixed(2)}
+                          </span>
                         </div>
                       </div>
                     </td>
 
-                    {/* RoBERTa Dislikes Badge + progress */}
-                    <td className="py-3 px-4 max-w-xs">
-                      <div className="flex flex-col gap-1.5">
-                        <p className="text-[#334155]/95 font-sans italic truncate block max-w-[200px]" title={row.dislikes}>
-                          {row.dislikes ? `"${row.dislikes}"` : "—"}
+                    {/* RoBERTa Dislikes */}
+                    <td className="py-3.5 px-4 max-w-[240px]">
+                      <div className="flex flex-col gap-1">
+                        <p className="text-[#334155] truncate max-w-[220px]" title={row.dislikes}>
+                          {row.dislikes || "—"}
                         </p>
-                        <div className="flex items-center gap-1.5">
-                          <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-md border text-center font-display tracking-wide ${getLikesBadgeStyle(row.roberta_dislikes_label)}`}>
+                        <div className="flex items-center gap-1.5 text-[11px]">
+                          <span className={`font-medium ${getSentimentTextColor(row.roberta_dislikes_label)}`}>
                             {row.roberta_dislikes_label}
                           </span>
-                          <span className="text-[9px] font-mono font-semibold text-[#64748B]/80">Score: {row.roberta_dislikes_score.toFixed(2)}</span>
+                          <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
+                          <span className="font-mono text-[#64748B] tabular-nums">
+                            {row.roberta_dislikes_score.toFixed(2)}
+                          </span>
                         </div>
                       </div>
                     </td>
 
-                    <td className="py-3 px-4 font-sans text-[#475569] font-medium text-[11px] truncate max-w-[120px]">{row.cluster}</td>
-                    <td className="py-3 px-4 font-mono text-right text-[10px] text-[#64748B]">{row.date}</td>
-                    
-                    {/* Action Eye button */}
-                    <td className="py-3 px-4 text-center">
+                    <td className="py-3.5 px-4 text-[#475569] text-xs truncate max-w-[120px] whitespace-nowrap">
+                      {row.cluster}
+                    </td>
+                    <td className="py-3.5 px-4 font-mono text-right text-xs text-[#64748B] tabular-nums whitespace-nowrap">
+                      {row.date}
+                    </td>
+
+                    <td className="py-3.5 px-4 text-center">
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedReview(row);
                         }}
-                        className="text-[#64748B] hover:text-[#3B82F6] hover:scale-110 transform transition-all p-1 cursor-pointer"
-                        title="View Full details"
+                        className="text-[#64748B] hover:text-[#3B82F6] hover:bg-[#EFF6FF] rounded-md transition-colors p-1.5 cursor-pointer"
+                        title="View full review"
                       >
                         <Eye className="w-4 h-4" />
                       </button>
@@ -227,36 +224,44 @@ export default function TabReviews({ filteredRows, onExportCSV, onExportJSON }: 
           </table>
         </div>
 
-        {/* Bottom Pagination controls */}
+        {/* Pagination Footer */}
         {totalPages > 1 && (
-          <div className="bg-slate-50/50 border-t border-[#E2E8F0] px-4 py-3 flex items-center justify-between select-none">
-            <span className="text-xs text-[#475569] font-medium">
-              Showing <span className="text-[#0F172A] font-bold">{(currentPage - 1) * rowsPerPage + 1}</span> to{" "}
-              <span className="text-[#0F172A] font-bold">{Math.min(sortedRows.length, currentPage * rowsPerPage)}</span> of{" "}
-              <span className="text-[#0F172A] font-bold">{sortedRows.length}</span> entries
+          <div className="bg-[#F8FAFC] border-t border-[#E2E8F0] px-4 py-3 flex items-center justify-between select-none">
+            <span className="text-xs text-[#475569] tabular-nums">
+              Showing{" "}
+              <span className="text-[#0F172A] font-semibold">
+                {((currentPage - 1) * rowsPerPage + 1).toLocaleString()}
+              </span>{" "}
+              to{" "}
+              <span className="text-[#0F172A] font-semibold">
+                {Math.min(sortedRows.length, currentPage * rowsPerPage).toLocaleString()}
+              </span>{" "}
+              of <span className="text-[#0F172A] font-semibold">{sortedRows.length.toLocaleString()}</span> entries
             </span>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={() => handlePageChange("prev")}
                 disabled={currentPage === 1}
-                className={`flex items-center p-2 rounded-xl border border-[#E2E8F0] transition-colors cursor-pointer ${
-                  currentPage === 1 
-                    ? "text-[#94A3B8] bg-slate-50 cursor-not-allowed" 
-                    : "text-[#0F172A] bg-white hover:bg-slate-100"
+                className={`flex items-center p-1.5 rounded-lg border border-[#E2E8F0] transition-colors ${
+                  currentPage === 1
+                    ? "text-[#94A3B8] bg-[#F8FAFC] cursor-not-allowed"
+                    : "text-[#0F172A] bg-white hover:bg-[#F1F5F9] cursor-pointer"
                 }`}
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <div className="flex items-center text-xs text-[#0F172A] font-semibold px-2.5">
+              <span className="text-xs text-[#0F172A] font-medium px-2 tabular-nums">
                 Page {currentPage} of {totalPages}
-              </div>
+              </span>
               <button
+                type="button"
                 onClick={() => handlePageChange("next")}
                 disabled={currentPage === totalPages}
-                className={`flex items-center p-2 rounded-xl border border-[#E2E8F0] transition-colors cursor-pointer ${
-                  currentPage === totalPages 
-                    ? "text-[#94A3B8] bg-slate-50 cursor-not-allowed" 
-                    : "text-[#0F172A] bg-white hover:bg-slate-100"
+                className={`flex items-center p-1.5 rounded-lg border border-[#E2E8F0] transition-colors ${
+                  currentPage === totalPages
+                    ? "text-[#94A3B8] bg-[#F8FAFC] cursor-not-allowed"
+                    : "text-[#0F172A] bg-white hover:bg-[#F1F5F9] cursor-pointer"
                 }`}
               >
                 <ChevronRight className="w-4 h-4" />
@@ -266,79 +271,101 @@ export default function TabReviews({ filteredRows, onExportCSV, onExportJSON }: 
         )}
       </div>
 
-      {/* DETAILED SIDE SLIDE DRAWER COMPONENT */}
+      {/* SLIDE-OVER DETAIL DRAWER */}
       {selectedReview && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex justify-end select-none">
-          {/* Backdrop Clicker */}
-          <div className="absolute inset-0" onClick={() => setSelectedReview(null)}></div>
-          
-          {/* Slider content card */}
+        <div className="fixed inset-0 bg-[#0F172A]/35 backdrop-blur-xs z-50 flex justify-end">
+          <div className="absolute inset-0" onClick={() => setSelectedReview(null)} />
+
           <div className="w-full max-w-lg bg-white border-l border-[#E2E8F0] h-full shadow-2xl relative z-10 flex flex-col justify-between overflow-y-auto p-6 animate-slide-left">
-            {/* Header section with details */}
             <div>
-              <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-4 mb-5">
-                <div className="flex flex-col text-left animate-pulse">
-                  <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider font-mono">Employee Log Matrix — #{selectedReview.id}</span>
-                  <p className="text-xl font-bold text-[#0F172A] font-display mt-0.5">{selectedReview.name}</p>
+              {/* Drawer Header */}
+              <div className="flex items-start justify-between border-b border-[#E2E8F0] pb-5 mb-6">
+                <div className="flex flex-col text-left">
+                  <span className="text-xs font-mono text-[#64748B] tabular-nums">
+                    Review #{selectedReview.id} · {selectedReview.cluster}
+                  </span>
+                  <h2 className="text-xl font-bold text-[#0F172A] font-display mt-1">
+                    {selectedReview.name}
+                  </h2>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setSelectedReview(null)}
-                  className="rounded-xl p-2 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#EF4444] text-[#475569] hover:text-[#EF4444] transition-colors cursor-pointer"
+                  className="rounded-lg p-1.5 text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+                  title="Close details"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Meta Tags metrics */}
-              <div className="grid grid-cols-2 gap-3 mb-6">
-                <div className="flex items-center gap-2.5 bg-[#F8FAFC] border border-[#E2E8F0] p-3 rounded-2xl text-left">
-                  <Briefcase className="w-4 h-4 text-[#3B82F6]" />
-                  <div className="flex flex-col leading-tight">
-                    <span className="text-[9px] font-bold text-[#64748B] uppercase">Department / Role</span>
-                    <span className="text-[12px] text-[#0F172A] font-bold">{selectedReview.department} • {selectedReview.job_type}</span>
-                  </div>
+              {/* Clean Metadata Summary Grid */}
+              <div className="grid grid-cols-2 gap-x-6 gap-y-4 pb-6 mb-6 border-b border-[#F1F5F9] text-left">
+                <div>
+                  <span className="block text-xs text-[#64748B]">Department</span>
+                  <span className="block text-sm font-semibold text-[#0F172A] mt-0.5">
+                    {selectedReview.department}
+                  </span>
                 </div>
-                <div className="flex items-center gap-2.5 bg-[#F8FAFC] border border-[#E2E8F0] p-3 rounded-2xl text-left">
-                  <MapPin className="w-4 h-4 text-[#10B981]" />
-                  <div className="flex flex-col leading-tight">
-                    <span className="text-[9px] font-bold text-[#64748B] uppercase">Office Place / Date</span>
-                    <span className="text-[12px] text-[#0F172A] font-bold">{selectedReview.place} • {selectedReview.date}</span>
-                  </div>
+                <div>
+                  <span className="block text-xs text-[#64748B]">Employment Type</span>
+                  <span className="block text-sm font-semibold text-[#0F172A] mt-0.5">
+                    {selectedReview.job_type}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-xs text-[#64748B]">Office Location</span>
+                  <span className="block text-sm font-semibold text-[#0F172A] mt-0.5">
+                    {selectedReview.place}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-xs text-[#64748B]">Review Date</span>
+                  <span className="block text-sm font-mono font-medium text-[#0F172A] mt-0.5 tabular-nums">
+                    {selectedReview.date}
+                  </span>
                 </div>
               </div>
 
               {/* Feedback Text Blocks */}
-              <div className="flex flex-col gap-4">
-                {/* What they liked */}
-                <div className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-2xl p-4 flex flex-col gap-2 relative shadow-xs">
-                  <div className="absolute right-3.5 top-3 bg-[#10B981]/15 rounded-full px-2.5 py-0.5 text-[9px] font-mono text-[#059669] font-bold">
-                    Likes Confidence: {selectedReview.roberta_likes_score.toFixed(3)}
+              <div className="flex flex-col gap-5 text-left">
+                {/* Appreciated Aspects */}
+                <div className="bg-[#ECFDF5]/60 border border-[#A7F3D0] rounded-xl p-4">
+                  <div className="flex items-center justify-between gap-2 mb-2.5">
+                    <h5 className="text-xs font-semibold text-[#059669]">
+                      Positive Feedback (Likes)
+                    </h5>
+                    <span className="text-xs font-mono text-[#059669] tabular-nums">
+                      {selectedReview.roberta_likes_label} · {selectedReview.roberta_likes_score.toFixed(3)}
+                    </span>
                   </div>
-                  <h5 className="text-[10px] font-bold text-[#059669] uppercase tracking-wider text-left font-display">▲ Employee Appreciated Aspects:</h5>
-                  <p className="text-xs text-[#0F172A] leading-relaxed text-left font-sans italic pt-4 mt-2">
-                    "{selectedReview.likes || "No feedback text inputs."}"
+                  <p className="text-sm text-[#0F172A] leading-relaxed">
+                    {selectedReview.likes || "No positive commentary provided."}
                   </p>
                 </div>
 
-                {/* What they disliked */}
-                <div className="bg-[#FEF2F2] border border-[#FCA5A5] rounded-2xl p-4 flex flex-col gap-2 relative shadow-xs">
-                  <div className="absolute right-3.5 top-3 bg-[#EF4444]/15 rounded-full px-2.5 py-0.5 text-[9px] font-mono text-[#DC2626] font-bold">
-                    Dislikes Confidence: {selectedReview.roberta_dislikes_score.toFixed(3)}
+                {/* Frustrations */}
+                <div className="bg-[#FEF2F2]/60 border border-[#FCA5A5] rounded-xl p-4">
+                  <div className="flex items-center justify-between gap-2 mb-2.5">
+                    <h5 className="text-xs font-semibold text-[#DC2626]">
+                      Reported Frustrations (Dislikes)
+                    </h5>
+                    <span className="text-xs font-mono text-[#DC2626] tabular-nums">
+                      {selectedReview.roberta_dislikes_label} · {selectedReview.roberta_dislikes_score.toFixed(3)}
+                    </span>
                   </div>
-                  <h5 className="text-[10px] font-bold text-[#DC2626] uppercase tracking-wider text-left font-display">▼ Employee Frustrations:</h5>
-                  <p className="text-xs text-[#0F172A] leading-relaxed text-left font-sans italic pt-4 mt-2">
-                    "{selectedReview.dislikes || "No complaint text inputs."}"
+                  <p className="text-sm text-[#0F172A] leading-relaxed">
+                    {selectedReview.dislikes || "No constructive feedback provided."}
                   </p>
                 </div>
               </div>
             </div>
-            
-            {/* Overall Rating Footer */}
-            <div className="mt-6 border-t border-[#F1F5F9] pt-4 flex items-center justify-between">
-              <span className="text-xs font-bold text-[#475569]">OVERALL DECLARED RATING:</span>
-              <div className="flex items-center gap-1.5 bg-[#EFF6FF] border border-[#BFDBFE] px-4 py-1.5 rounded-xl">
-                <span className="text-sm font-bold text-[#2563EB] font-mono">{selectedReview.overall_rating}</span>
-              </div>
+
+            {/* Overall Rating Footer — plain number */}
+            <div className="mt-6 border-t border-[#E2E8F0] pt-4 flex items-center justify-between">
+              <span className="text-sm font-medium text-[#475569]">Overall Rating</span>
+              <span className="text-lg font-bold text-[#2563EB] font-mono tabular-nums bg-[#EFF6FF] border border-[#BFDBFE] px-3.5 py-1 rounded-lg">
+                {selectedReview.overall_rating}
+              </span>
             </div>
           </div>
         </div>

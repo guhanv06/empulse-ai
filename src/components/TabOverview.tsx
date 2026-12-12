@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { EmployeeReview } from "../types";
 import KPISection from "./KPISection";
-import { Layers, Info, FileBarChart, LineChart as LineIcon } from "lucide-react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -29,63 +28,65 @@ export default function TabOverview({ filteredRows, unfilteredRows }: TabOvervie
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [activeTooltip, setActiveTooltip] = useState<{ id: string; content: string; x: number; y: number } | null>(null);
 
-  // Determine working review pool
   const rowsPool = useMemo(() => {
     return filteredRows.length > 0 ? filteredRows : unfilteredRows;
   }, [filteredRows, unfilteredRows]);
 
-  // HORIZONTAL BAR CHART DATA: Ranking items by average leadership (management) score, sorted descending
+  // Leadership Benchmark Ranking by average management score (descending)
   const horizontalRankData = useMemo(() => {
-    const depts: string[] = Array.from(new Set(rowsPool.map(r => r.department || "Unknown"))) as string[];
+    const depts: string[] = Array.from(new Set(rowsPool.map((r) => r.department || "Unknown"))) as string[];
     const finalDepts = depts.length > 0 ? depts : MOCK_DEPARTMENTS;
 
-    return finalDepts.map((dept) => {
-      const deptRows = rowsPool.filter(r => r.department === dept);
-      
-      // Calculate average of the management (direct leadership) sub-metric
-      const managementScores = deptRows.map(r => r.management || r.overall_rating || 3.0);
-      const avgManagement = managementScores.length > 0
-        ? managementScores.reduce((a, b) => a + b, 0) / managementScores.length
-        : 3.0;
+    return finalDepts
+      .map((dept) => {
+        const deptRows = rowsPool.filter((r) => r.department === dept);
+        const managementScores = deptRows.map((r) => r.management || r.overall_rating || 3.0);
+        const avgManagement =
+          managementScores.length > 0
+            ? managementScores.reduce((a, b) => a + b, 0) / managementScores.length
+            : 3.0;
 
-      return {
-        name: dept,
-        leadershipRating: Number(avgManagement.toFixed(2)),
-        count: deptRows.length || 8
-      };
-    }).sort((a, b) => b.leadershipRating - a.leadershipRating);
+        return {
+          name: dept,
+          leadershipRating: Number(avgManagement.toFixed(2)),
+          count: deptRows.length || 8
+        };
+      })
+      .sort((a, b) => b.leadershipRating - a.leadershipRating);
   }, [rowsPool]);
 
-  // AREA CHART DATA: Volume trend over time (cumulative days logged)
+  // Volume trend over time (cumulative feedbacks logged)
   const areaTrendData = useMemo(() => {
     const dateMap: Record<string, number> = {};
-    const sorted = [...rowsPool].sort((a, b) => new Date(a.date || "").getTime() - new Date(b.date || "").getTime());
-    
+    const sorted = [...rowsPool].sort(
+      (a, b) => new Date(a.date || "").getTime() - new Date(b.date || "").getTime()
+    );
+
     sorted.forEach((r) => {
       const rawDate = r.date || "2026-01-01";
       const format = new Date(rawDate).toLocaleDateString("en-US", { month: "short", day: "numeric" });
       dateMap[format] = (dateMap[format] || 0) + 1;
     });
 
-    const timeline = Object.keys(dateMap).map(key => ({
+    const timeline = Object.keys(dateMap).map((key) => ({
       date: key,
       "Daily Feedbacks": dateMap[key]
     }));
 
     if (timeline.length < 5) {
       return [
-        { date: "May 10", "Daily Feedbacks": 2 },
-        { date: "May 12", "Daily Feedbacks": 5 },
-        { date: "May 15", "Daily Feedbacks": 9 },
-        { date: "May 18", "Daily Feedbacks": 12 },
-        { date: "May 20", "Daily Feedbacks": 15 },
-        { date: "May 22", "Daily Feedbacks": 23 },
-        { date: "May 24", "Daily Feedbacks": rowsPool.length || 30 }
+        { date: "May 10", "Cumulative Feedbacks": 2 },
+        { date: "May 12", "Cumulative Feedbacks": 5 },
+        { date: "May 15", "Cumulative Feedbacks": 9 },
+        { date: "May 18", "Cumulative Feedbacks": 12 },
+        { date: "May 20", "Cumulative Feedbacks": 15 },
+        { date: "May 22", "Cumulative Feedbacks": 23 },
+        { date: "May 24", "Cumulative Feedbacks": rowsPool.length || 30 }
       ];
     }
 
     let cumulative = 0;
-    return timeline.map(item => {
+    return timeline.map((item) => {
       cumulative += item["Daily Feedbacks"];
       return {
         ...item,
@@ -94,11 +95,11 @@ export default function TabOverview({ filteredRows, unfilteredRows }: TabOvervie
     });
   }, [rowsPool]);
 
-  // 1. KPI Aggregations
+  // KPI Aggregations
   const stats = useMemo(() => {
     const totalCount = filteredRows.length;
     const unfilteredCount = unfilteredRows.length;
-    
+
     if (totalCount === 0) {
       return {
         totalCount: 0,
@@ -132,10 +133,10 @@ export default function TabOverview({ filteredRows, unfilteredRows }: TabOvervie
     };
   }, [filteredRows, unfilteredRows]);
 
-  // 2. Section B: Stacked Horizontal Bar by Department
+  // Stacked Department Sentiment
   const deptData = useMemo(() => {
     const map: Record<string, { name: string; Positive: number; Neutral: number; Negative: number }> = {};
-    
+
     filteredRows.forEach((r) => {
       const d = r.department || "Unknown";
       if (!map[d]) {
@@ -150,9 +151,11 @@ export default function TabOverview({ filteredRows, unfilteredRows }: TabOvervie
     return Object.values(map);
   }, [filteredRows]);
 
-  // 3. Section B: Overall Sentiment Donut
+  // Overall Sentiment Donut
   const sentimentDonutData = useMemo(() => {
-    let pos = 0, neu = 0, neg = 0;
+    let pos = 0,
+      neu = 0,
+      neg = 0;
     filteredRows.forEach((r) => {
       const label = r.roberta_likes_label;
       if (label === "Positive") pos++;
@@ -164,33 +167,7 @@ export default function TabOverview({ filteredRows, unfilteredRows }: TabOvervie
       { name: "Positive", value: pos, color: "#10B981" },
       { name: "Neutral", value: neu, color: "#94A3B8" },
       { name: "Negative", value: neg, color: "#EF4444" }
-    ].filter(d => d.value > 0);
-  }, [filteredRows]);
-
-
-
-  // 5. Section C: Cluster average likes score vs average dislikes score
-  const clusterAverages = useMemo(() => {
-    const map: Record<string, { name: string; likesSum: number; dislikesSum: number; count: number }> = {};
-    
-    filteredRows.forEach((r) => {
-      const c = r.cluster || "Cluster 0";
-      if (!map[c]) {
-        map[c] = { name: c, likesSum: 0, dislikesSum: 0, count: 0 };
-      }
-      map[c].likesSum += r.roberta_likes_score;
-      map[c].dislikesSum += r.roberta_dislikes_score;
-      map[c].count++;
-    });
-
-    return Object.values(map).map(c => ({
-      name: c.name === "Cluster 0" || c.name === "cluster_0" ? "Cluster 0: Remote & Schedule" :
-            c.name === "Cluster 1" || c.name === "cluster_1" ? "Cluster 1: Benefits & Welfare" :
-            c.name === "Cluster 2" || c.name === "cluster_2" ? "Cluster 2: Careers & Growth" :
-            c.name === "Cluster 3" || c.name === "cluster_3" ? "Cluster 3: Management & Culture" : c.name,
-      "Likes Score": Number((c.likesSum / c.count).toFixed(3)),
-      "Dislikes Score": Number((c.dislikesSum / c.count).toFixed(3))
-    })).sort((a, b) => a.name.localeCompare(b.name));
+    ].filter((d) => d.value > 0);
   }, [filteredRows]);
 
   return (
@@ -199,29 +176,27 @@ export default function TabOverview({ filteredRows, unfilteredRows }: TabOvervie
       <KPISection {...stats} />
 
       {/* SECTION B: SENTIMENT BREAKDOWN (6/4 ratio) */}
-      <div className="grid grid-cols-1 lg:grid-cols-10 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-10 gap-5">
         {/* Stacked Department Sentiment */}
-        <div className="lg:col-span-6 bg-white border border-[#E2E8F0] rounded-2xl p-5 flex flex-col justify-between shadow-xs">
+        <div className="lg:col-span-6 bg-white border border-[#E2E8F0] rounded-xl p-6 flex flex-col justify-between shadow-2xs">
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <h3 className="text-xs font-bold font-display uppercase text-[#0F172A] tracking-wider text-left flex items-center gap-1.5">
-                <Layers className="w-4 h-4 text-[#3B82F6]" />
-                3. Stacked Sentiment Bar — Dept Composition
-              </h3>
-              <span className="text-[10px] font-bold text-violet-600 bg-violet-50 px-2 py-0.5 rounded-full">Part-to-Whole</span>
-            </div>
-            <p className="text-xs text-[#475569] text-left">
-              Visualizes relative balance of Positive, Neutral, and Negative remarks per department.
+            <h3 className="text-[15px] font-semibold font-display text-[#0F172A] text-left">
+              Department Sentiment Distribution
+            </h3>
+            <p className="text-xs text-[#64748B] mt-1 text-left">
+              Balance of positive, neutral, and negative remarks across departments
             </p>
           </div>
-          <div className="h-[280px] w-full mt-4">
+          <div className="h-[290px] w-full mt-5">
             {stats.totalCount === 0 ? (
-              <div className="h-full flex items-center justify-center text-xs text-[#64748B] font-mono">No feedback data found</div>
+              <div className="h-full flex items-center justify-center text-xs text-[#64748B]">
+                No feedback data matches the current filters.
+              </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart 
-                  data={deptData} 
-                  margin={{ top: 15, right: 10, left: 10, bottom: 25 }}
+                <BarChart
+                  data={deptData}
+                  margin={{ top: 12, right: 12, left: -12, bottom: 24 }}
                   onMouseMove={(state) => {
                     if (state && state.activeTooltipIndex !== undefined) {
                       setHoveredIndex(state.activeTooltipIndex);
@@ -231,42 +206,49 @@ export default function TabOverview({ filteredRows, unfilteredRows }: TabOvervie
                   }}
                   onMouseLeave={() => setHoveredIndex(null)}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
-                  <XAxis 
-                    dataKey="name" 
-                    stroke="#475569" 
-                    height={35} 
+                  <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
+                  <XAxis
+                    dataKey="name"
+                    stroke="#94A3B8"
+                    tickLine={false}
+                    axisLine={{ stroke: "#E2E8F0" }}
+                    height={34}
                     tick={(props) => {
                       const { x, y, payload, index } = props;
                       const isHovered = hoveredIndex === index;
                       if (!isHovered) {
                         return (
                           <g>
-                            <circle cx={x} cy={y + 8} r={3} fill="#CBD5E1" className="transition-all duration-300 pointer-events-none" />
+                            <circle
+                              cx={x}
+                              cy={y + 10}
+                              r={3}
+                              fill="#CBD5E1"
+                              className="transition-all duration-150 pointer-events-none"
+                            />
                           </g>
                         );
                       }
                       return (
                         <g className="pointer-events-none animate-fade-in">
-                          {/* Anchor line pointing up to the bar */}
-                          <line x1={x} y1={y} x2={x} y2={y + 5} stroke="#0F172A" strokeWidth={1} strokeDasharray="2 2" />
-                          {/* Text pill container with offset to fit long text safely */}
-                          <rect
-                            x={x - 110}
-                            y={y + 5}
-                            width={220}
-                            height={22}
-                            rx={6}
-                            fill="#0F172A"
+                          <line
+                            x1={x}
+                            y1={y}
+                            x2={x}
+                            y2={y + 6}
+                            stroke="#0F172A"
+                            strokeWidth={1}
+                            strokeDasharray="2 2"
                           />
+                          <rect x={x - 105} y={y + 6} width={210} height={22} rx={6} fill="#0F172A" />
                           <text
                             x={x}
-                            y={y + 19}
+                            y={y + 20}
                             textAnchor="middle"
                             fill="#FFFFFF"
-                            fontSize={9}
-                            fontFamily="Inter"
-                            fontWeight="600"
+                            fontSize={10}
+                            fontFamily="DM Sans, sans-serif"
+                            fontWeight="500"
                           >
                             {payload.value}
                           </text>
@@ -274,16 +256,43 @@ export default function TabOverview({ filteredRows, unfilteredRows }: TabOvervie
                       );
                     }}
                   />
-                  <YAxis stroke="#475569" fontSize={10} fontFamily="Inter" />
-                  <ChartTooltip
-                    contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E2E8F0", borderRadius: "12px", boxShadow: "0 4px 6px -1px rgba(0,0,0,0.05)" }}
-                    labelStyle={{ color: "#0F172A", fontFamily: "Plus Jakarta Sans", fontWeight: "bold", fontSize: "12px" }}
-                    itemStyle={{ color: "#475569", fontSize: "11px" }}
+                  <YAxis
+                    stroke="#94A3B8"
+                    tickLine={false}
+                    axisLine={false}
+                    fontSize={11}
+                    fontFamily="IBM Plex Mono, monospace"
+                    tick={{ fill: "#64748B" }}
                   />
-                  <Legend wrapperStyle={{ fontSize: "10px", fontFamily: "Inter", marginTop: "10px" }} />
-                  <Bar dataKey="Positive" stackId="composition" fill="#10B981" name="Positive Remarks" />
-                  <Bar dataKey="Neutral" stackId="composition" fill="#94A3B8" name="Neutral Remarks" />
-                  <Bar dataKey="Negative" stackId="composition" fill="#EF4444" name="Negative Remarks" />
+                  <ChartTooltip
+                    contentStyle={{
+                      backgroundColor: "#FFFFFF",
+                      borderColor: "#E2E8F0",
+                      borderRadius: "10px",
+                      boxShadow: "0 4px 12px rgba(15, 23, 42, 0.08)",
+                      fontFamily: "DM Sans, sans-serif",
+                      fontSize: "12px"
+                    }}
+                    labelStyle={{
+                      color: "#0F172A",
+                      fontFamily: "Plus Jakarta Sans, sans-serif",
+                      fontWeight: 600,
+                      marginBottom: "4px"
+                    }}
+                    itemStyle={{ color: "#475569", fontSize: "12px" }}
+                  />
+                  <Legend
+                    wrapperStyle={{
+                      fontSize: "12px",
+                      fontFamily: "DM Sans, sans-serif",
+                      paddingTop: "8px"
+                    }}
+                    iconType="circle"
+                    iconSize={8}
+                  />
+                  <Bar dataKey="Positive" stackId="composition" fill="#10B981" name="Positive" radius={[0, 0, 0, 0]} />
+                  <Bar dataKey="Neutral" stackId="composition" fill="#94A3B8" name="Neutral" radius={[0, 0, 0, 0]} />
+                  <Bar dataKey="Negative" stackId="composition" fill="#EF4444" name="Negative" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -291,18 +300,18 @@ export default function TabOverview({ filteredRows, unfilteredRows }: TabOvervie
         </div>
 
         {/* Overall Comment Sentiment Donut */}
-        <div className="lg:col-span-4 bg-white border border-[#E2E8F0] rounded-2xl p-4 flex flex-col justify-between shadow-xs">
+        <div className="lg:col-span-4 bg-white border border-[#E2E8F0] rounded-xl p-6 flex flex-col justify-between shadow-2xs">
           <div>
-            <h3 className="text-xs font-bold font-display uppercase text-[#0F172A] tracking-wider text-left">
-              OVERALL SENTIMENT SPREAD
+            <h3 className="text-[15px] font-semibold font-display text-[#0F172A] text-left">
+              Overall Sentiment Breakdown
             </h3>
-            <p className="text-xs text-[#475569] mt-1 text-left">
-              Aggregate distribution of Positive vs Neutral vs Negative feedback
+            <p className="text-xs text-[#64748B] mt-1 text-left">
+              Aggregate distribution across all filtered reviews
             </p>
           </div>
-          <div className="h-[210px] w-full relative shrink-0 flex items-center justify-center">
+          <div className="h-[220px] w-full relative shrink-0 flex items-center justify-center my-2">
             {stats.totalCount === 0 ? (
-              <div className="h-full flex items-center justify-center text-[#475569] font-mono text-xs">No data</div>
+              <div className="h-full flex items-center justify-center text-[#64748B] text-xs">No data</div>
             ) : (
               <>
                 <ResponsiveContainer width="100%" height="100%">
@@ -311,33 +320,45 @@ export default function TabOverview({ filteredRows, unfilteredRows }: TabOvervie
                       data={sentimentDonutData}
                       cx="50%"
                       cy="50%"
-                      innerRadius={60}
-                      outerRadius={80}
-                      paddingAngle={4}
+                      innerRadius={64}
+                      outerRadius={86}
+                      paddingAngle={3}
                       dataKey="value"
+                      stroke="none"
                     >
                       {sentimentDonutData.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
                     </Pie>
                     <ChartTooltip
-                      contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E2E8F0", borderRadius: "12px" }}
-                      itemStyle={{ fontSize: "12px" }}
+                      contentStyle={{
+                        backgroundColor: "#FFFFFF",
+                        borderColor: "#E2E8F0",
+                        borderRadius: "10px",
+                        boxShadow: "0 4px 12px rgba(15, 23, 42, 0.08)",
+                        fontFamily: "DM Sans, sans-serif",
+                        fontSize: "12px"
+                      }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-2xl font-bold font-display text-[#0F172A] tracking-tight">{stats.totalCount}</span>
-                  <span className="text-[9px] font-bold font-display text-[#64748B] uppercase tracking-wider">REVIEWS</span>
+                  <span className="text-2xl font-bold font-display text-[#0F172A] tracking-tight tabular-nums">
+                    {stats.totalCount.toLocaleString()}
+                  </span>
+                  <span className="text-xs text-[#64748B] mt-0.5">Reviews</span>
                 </div>
               </>
             )}
           </div>
-          <div className="grid grid-cols-3 gap-1 border-t border-[#F1F5F9] pt-3 text-center">
+          <div className="grid grid-cols-3 gap-2 border-t border-[#F1F5F9] pt-4 text-center">
             {sentimentDonutData.map((d) => (
               <div key={d.name} className="flex flex-col items-center">
-                <span className="text-[10px] font-bold uppercase" style={{ color: d.color }}>● {d.name}</span>
-                <span className="text-xs font-mono text-[#0F172A] mt-0.5 font-bold">
+                <span className="text-xs font-medium flex items-center gap-1.5 text-[#475569]">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: d.color }} />
+                  {d.name}
+                </span>
+                <span className="text-sm font-mono text-[#0F172A] mt-1 font-semibold tabular-nums">
                   {((d.value / Math.max(1, stats.totalCount)) * 100).toFixed(0)}%
                 </span>
               </div>
@@ -346,106 +367,124 @@ export default function TabOverview({ filteredRows, unfilteredRows }: TabOvervie
         </div>
       </div>
 
-      {/* SECTION C: TEAM ENGAGEMENT & TREND ANALYSIS */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Leadership Leaderboard Column */}
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-xs flex flex-col justify-between">
+      {/* SECTION C: LEADERSHIP BENCHMARK & VOLUME TREND */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Leadership Benchmark Ranking */}
+        <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-2xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <h3 className="text-xs font-bold font-display uppercase text-[#0F172A] tracking-wider text-left flex items-center gap-1.5 animate-fade-in">
-                <FileBarChart className="w-4 h-4 text-[#3B82F6]" />
-                Leadership benchmark ranking
-              </h3>
-              <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">Sorted Desc</span>
-            </div>
-            <p className="text-[11px] text-[#475569] text-left">
-              A precise leaderboard benchmarking leadership quality and management performance derived from direct employee feedback sub-metric ratings.
+            <h3 className="text-[15px] font-semibold font-display text-[#0F172A] text-left">
+              Leadership Benchmark Ranking
+            </h3>
+            <p className="text-xs text-[#64748B] mt-1 text-left">
+              Departments ranked by average management rating. Hover any department for full metrics.
             </p>
           </div>
 
-          <div className="mt-4 space-y-2 flex-1 flex flex-col justify-center">
-            {horizontalRankData.map((d, index) => {
-              return (
-                <div
-                  key={d.name}
-                  onMouseEnter={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    setActiveTooltip({
-                      id: d.name,
-                      content: `Leadership Rank: #${index + 1}\nTeam: ${d.name}\nRating: ${d.leadershipRating.toFixed(2)}\nTotal feedback count: ${d.count}`,
-                      x: rect.left + 15,
-                      y: rect.top - 80
-                    });
-                  }}
-                  onMouseLeave={() => setActiveTooltip(null)}
-                  className="py-3 border-b border-slate-100 last:border-b-0 select-none text-left flex items-center justify-between transition-colors hover:bg-slate-50/50 px-1 rounded-lg cursor-help"
-                >
-                  <span className="font-bold text-[#0F172A] flex items-center gap-1.5 text-xs font-display">
-                    <span className="font-mono text-[9px] text-slate-400 bg-slate-50 w-5 h-5 rounded-full flex items-center justify-center border border-slate-100">
-                      {index + 1}
-                    </span>
-                    {d.name}
+          <div className="mt-5 divide-y divide-[#F1F5F9] flex-1 flex flex-col justify-center">
+            {horizontalRankData.map((d, index) => (
+              <div
+                key={d.name}
+                onMouseEnter={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setActiveTooltip({
+                    id: d.name,
+                    content: `Rank: #${index + 1}\nDepartment: ${d.name}\nManagement Rating: ${d.leadershipRating.toFixed(2)}\nTotal Reviews: ${d.count}`,
+                    x: rect.left + 16,
+                    y: rect.top - 96
+                  });
+                }}
+                onMouseLeave={() => setActiveTooltip(null)}
+                className="py-3 px-2 select-none text-left flex items-center justify-between transition-colors hover:bg-[#F8FAFC] rounded-lg cursor-default"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="font-mono text-xs text-[#64748B] w-6 text-right tabular-nums shrink-0">
+                    {String(index + 1).padStart(2, "0")}
                   </span>
+                  <span className="font-medium text-sm text-[#0F172A] truncate">{d.name}</span>
                 </div>
-              );
-            })}
+                <span className="text-xs text-[#64748B] tabular-nums shrink-0">
+                  {d.count} {d.count === 1 ? "review" : "reviews"}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Volume Trend Area Column */}
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-xs flex flex-col justify-between">
+        {/* Cumulative Volume Trend Area */}
+        <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-2xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <h3 className="text-xs font-bold font-display uppercase text-[#0F172A] tracking-wider text-left flex items-center gap-1.5">
-                <LineIcon className="w-4 h-4 text-[#3B82F6]" />
-                Cumulative Trend Area — Total Input Milestones
-              </h3>
-              <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">Cumulative Volume</span>
-            </div>
-            <p className="text-[11px] text-[#475569] text-left">
-              Highlights growth trajectory and arrival timeline velocity of compiled workspace feedback reviews.
+            <h3 className="text-[15px] font-semibold font-display text-[#0F172A] text-left">
+              Cumulative Feedback Trend
+            </h3>
+            <p className="text-xs text-[#64748B] mt-1 text-left">
+              Submission volume trajectory across the active reporting timeline
             </p>
           </div>
-          <div className="h-[210px] w-full mt-4">
+          <div className="h-[240px] w-full mt-5">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={areaTrendData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+              <AreaChart data={areaTrendData} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
                 <defs>
                   <linearGradient id="areaColorGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.4} />
+                    <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.25} />
                     <stop offset="95%" stopColor="#3B82F6" stopOpacity={0.01} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
-                <XAxis dataKey="date" stroke="#475569" fontSize={10} fontFamily="Inter" />
-                <YAxis stroke="#475569" fontSize={10} fontFamily="Inter" />
-                <ChartTooltip
-                  contentStyle={{ backgroundColor: "#FFFFFF", borderColor: "#E2E8F0", borderRadius: "12px" }}
-                  itemStyle={{ fontSize: "11px" }}
+                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
+                <XAxis
+                  dataKey="date"
+                  stroke="#94A3B8"
+                  tickLine={false}
+                  axisLine={{ stroke: "#E2E8F0" }}
+                  fontSize={11}
+                  fontFamily="DM Sans, sans-serif"
+                  tick={{ fill: "#64748B" }}
                 />
-                <Area type="monotone" dataKey="Cumulative Feedbacks" stroke="#2563EB" strokeWidth={3} fillOpacity={1} fill="url(#areaColorGradient)" />
+                <YAxis
+                  stroke="#94A3B8"
+                  tickLine={false}
+                  axisLine={false}
+                  fontSize={11}
+                  fontFamily="IBM Plex Mono, monospace"
+                  tick={{ fill: "#64748B" }}
+                />
+                <ChartTooltip
+                  contentStyle={{
+                    backgroundColor: "#FFFFFF",
+                    borderColor: "#E2E8F0",
+                    borderRadius: "10px",
+                    boxShadow: "0 4px 12px rgba(15, 23, 42, 0.08)",
+                    fontFamily: "DM Sans, sans-serif",
+                    fontSize: "12px"
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="Cumulative Feedbacks"
+                  stroke="#3B82F6"
+                  strokeWidth={2.5}
+                  fillOpacity={1}
+                  fill="url(#areaColorGradient)"
+                />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
       </div>
 
-
-
-      {/* GLOBAL FLOATING ABSOLUTE TOOLTIP LAYER */}
+      {/* FLOATING TOOLTIP FOR LEADERSHIP BENCHMARK */}
       {activeTooltip && (
         <div
-          className="fixed z-50 pointer-events-none bg-[#0F172A] text-white p-2.5 rounded-xl text-[11px] font-mono leading-relaxed max-w-[280px] shadow-xl text-left border border-slate-700/80 transition-opacity duration-150"
+          className="fixed z-50 pointer-events-none bg-[#0F172A] text-white px-3.5 py-2.5 rounded-lg text-xs leading-relaxed max-w-[260px] shadow-lg text-left border border-slate-700/80 transition-opacity duration-150 tabular-nums"
           style={{
             left: `${activeTooltip.x}px`,
             top: `${activeTooltip.y}px`,
             whiteSpace: "pre-line"
           }}
         >
-          <div className="flex items-center gap-1.5 mb-1 text-blue-400 font-extrabold font-display">
-            <Info className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-            <span>METRIC DRILLDOWN</span>
+          <div className="text-[11px] font-semibold font-display text-[#93C5FD] mb-1">
+            Leadership Breakdown
           </div>
-          {activeTooltip.content}
+          <div className="font-mono text-[11px] text-slate-100">{activeTooltip.content}</div>
         </div>
       )}
     </div>

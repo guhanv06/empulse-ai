@@ -1,10 +1,8 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import axios from "axios";
-import { 
-  UploadCloud, 
-  Sparkles, 
+import {
+  UploadCloud,
   Database,
-  CheckCircle,
   AlertCircle,
   Loader2,
   Download,
@@ -13,10 +11,8 @@ import {
   ChevronDown,
   History,
   User,
-  ExternalLink,
   SlidersHorizontal,
   Check,
-  X,
   ArrowLeft
 } from "lucide-react";
 
@@ -1017,10 +1013,10 @@ function DashboardContainer() {
   // 1. Loading screen during auth resolve
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center relative">
-        <div className="flex flex-col items-center">
-          <Loader2 className="w-8 h-8 text-[#3B82F6] animate-spin mb-4" />
-          <span className="text-xs font-bold font-display text-[#475569] uppercase tracking-widest animate-pulse">Launching secured HR Workspace...</span>
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="w-7 h-7 text-[#3B82F6] animate-spin" />
+          <span className="text-sm font-medium text-[#475569]">Loading workspace...</span>
         </div>
       </div>
     );
@@ -1033,40 +1029,51 @@ function DashboardContainer() {
 
   return (
     <div className="min-h-screen text-[#0F172A] flex flex-col antialiased bg-[#F8FAFC]">
-      {/* PIPELINE PROGRESS BAR OVERLAY */}
+      {/* PIPELINE PROGRESS OVERLAY */}
       {loading && (
-        <div className="fixed inset-0 bg-[#F8FAFC]/98 backdrop-blur-md z-50 flex items-center justify-center p-4" id="processing-pipeline-overlay">
-          <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-3xl p-8 max-w-lg w-full shadow-lg flex flex-col items-center text-center">
-            <div className="relative mb-6">
-              <Loader2 className="w-12 h-12 text-[#3B82F6] animate-spin" />
-              <Sparkles className="w-5 h-5 text-[#F59E0B] absolute inset-0 m-auto animate-pulse" />
+        <div
+          className="fixed inset-0 bg-[#0F172A]/30 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in"
+          id="processing-pipeline-overlay"
+        >
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-8 max-w-md w-full shadow-xl flex flex-col items-center text-center">
+            <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] flex items-center justify-center mb-5">
+              <Loader2 className="w-5 h-5 text-[#3B82F6] animate-spin" />
             </div>
 
-            <h3 className="text-sm font-bold font-display tracking-wider uppercase text-[#0F172A]">ANALYZING REVIEW DATA</h3>
-            <p className="text-xs text-[#475569] mt-1 mb-6">Executing high performance server-side AI model pipeline...</p>
+            <h3 className="text-lg font-semibold font-display text-[#0F172A]">Analyzing Review Data</h3>
+            <p className="text-sm text-[#475569] mt-1 mb-6">
+              Running sentiment classification and topic extraction on your dataset.
+            </p>
 
-            <div className="w-full bg-[#F8FAFC] rounded-2xl p-4 border border-[#E2E8F0] flex flex-col gap-2 text-left">
+            <div className="w-full divide-y divide-[#F1F5F9] border-t border-b border-[#F1F5F9] text-left">
               {loadingSteps.map((step, index) => {
                 const isPassed = loadingStep > index;
                 const isCurrent = loadingStep === index;
                 return (
-                  <div 
-                    key={index} 
-                    className={`flex items-center justify-between text-xs font-sans py-1.5 transition-all duration-300 rounded-lg ${
-                      isCurrent 
-                        ? "border-l-2 border-[#3B82F6] bg-[#EFF6FF] pl-3 pr-2" 
-                        : "border-l-2 border-transparent pl-2 pr-2"
-                    }`}
+                  <div
+                    key={index}
+                    className="flex items-center justify-between text-xs py-2.5 px-1 transition-colors"
                   >
-                    <span className={isPassed ? "text-slate-400 line-through" : isCurrent ? "text-slate-900 font-bold animate-pulse" : "text-[#475569]"}>
+                    <span
+                      className={
+                        isPassed
+                          ? "text-[#94A3B8] line-through"
+                          : isCurrent
+                            ? "text-[#0F172A] font-semibold"
+                            : "text-[#64748B]"
+                      }
+                    >
                       {step}
                     </span>
                     {isPassed ? (
-                      <span className="text-[#10B981] font-bold">✓ DONE</span>
+                      <span className="text-[#10B981] font-medium flex items-center gap-1">
+                        <Check className="w-3.5 h-3.5" />
+                        Done
+                      </span>
                     ) : isCurrent ? (
-                      <Loader2 className="w-3.5 h-3.5 text-[#F59E0B] animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 text-[#3B82F6] animate-spin" />
                     ) : (
-                      <span className="text-slate-300">— IDLE</span>
+                      <span className="text-[#94A3B8]">Pending</span>
                     )}
                   </div>
                 );
@@ -1074,20 +1081,20 @@ function DashboardContainer() {
             </div>
 
             <div className="w-full mt-6">
-              <div className="w-full bg-[#E2E8F0] h-1.5 rounded-full overflow-hidden shadow-inner">
-                <div 
-                  className="bg-gradient-to-r from-[#3B82F6] to-[#10B981] h-full rounded-full transition-all duration-300"
+              <div className="w-full bg-[#E2E8F0] h-1.5 rounded-full overflow-hidden">
+                <div
+                  className="bg-[#3B82F6] h-full rounded-full transition-all duration-300"
                   style={{ width: `${progressPercent}%` }}
-                ></div>
+                />
               </div>
-              <div className="flex justify-between mt-2 text-[10px] font-mono text-[#64748B]">
-                <span>Pipeline extraction execution</span>
-                <span>{progressPercent}%</span>
+              <div className="flex justify-between mt-2 text-xs text-[#64748B] tabular-nums">
+                <span>Processing progress</span>
+                <span className="font-mono font-medium text-[#0F172A]">{progressPercent}%</span>
               </div>
             </div>
 
-            <p className="text-[10px] text-[#64748B] mt-4 italic font-sans">
-              "This may take 30–90 seconds for large corpuses as document clusters formulate."
+            <p className="text-xs text-[#64748B] mt-4">
+              Larger datasets may take up to a minute while clusters form.
             </p>
           </div>
         </div>
@@ -1095,64 +1102,18 @@ function DashboardContainer() {
 
       {/* DASHBOARD ENTRY SHELL */}
       {!data ? (
-        /* NO ACTIVE DATASET YET ONBOARDING */
-        <main className="flex-1 flex flex-col items-center justify-center p-6 min-h-screen relative bg-slate-50" id="applet-empty-onboarding">
-          {/* Back to Overview button if backupData or currentDataset exists (Desktop Layout) */}
-          {(backupData || currentDataset) && (
-            <div className="absolute top-8 left-8 z-10 hidden md:flex">
-              <button
-                id="onboarding-back-to-overview-btn"
-                onClick={() => {
-                  if (backupData) {
-                    setData(backupData);
-                    if (backupFileName) {
-                      setUploadedFileName(backupFileName);
-                    }
-                  } else if (currentDataset) {
-                    setData(currentDataset.data);
-                    setUploadedFileName(currentDataset.name);
-                  }
-                }}
-                className="flex items-center gap-2 bg-white hover:bg-slate-50 border border-[#E2E8F0] px-4.5 py-2.5 rounded-2xl shadow-xs text-xs font-bold font-display text-blue-600 hover:text-blue-700 transition-colors cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Return to Overview
-              </button>
-            </div>
-          )}
-
-          {/* User badge top-right */}
-          <div className="absolute top-8 right-8 z-10 flex items-center gap-3 bg-white border border-[#E2E8F0] px-3.5 py-2.5 rounded-2xl shadow-xs select-none text-left animate-slide-left">
-            <User className="w-4 h-4 text-[#3B82F6]" />
-            <div className="flex flex-col">
-              <span className="text-[9px] font-bold text-[#64748B] uppercase leading-none font-display">Secured User</span>
-              <span className="text-xs text-[#0F172A] font-bold truncate max-w-[140px]" title={currentUser.email || ""}>
-                {currentUser.email || "secured-worker"}
+        /* NO ACTIVE DATASET YET — ONBOARDING & DATA IMPORT */
+        <div className="min-h-screen flex flex-col bg-[#F8FAFC]" id="applet-empty-onboarding">
+          {/* Clean Top Bar */}
+          <header className="h-16 bg-white border-b border-[#E2E8F0] px-6 flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-6">
+              <span className="text-lg font-bold font-display tracking-tight text-[#0F172A] whitespace-nowrap shrink-0">
+                EMPulse<span className="text-[#3B82F6]">AI</span>
               </span>
-            </div>
-            <button
-              id="empty-logout-btn"
-              onClick={logoutUser}
-              className="p-1.5 rounded-xl border border-[#E2E8F0] hover:border-[#EF4444] text-[#475569] hover:text-[#EF4444] transition-all cursor-pointer bg-[#F8FAFC]"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <div className="text-center max-w-lg mt-12">
-            <h1 className="text-4xl font-extrabold font-display tracking-tight text-[#0F172A] flex items-center gap-1.5 justify-center">
-              EMPulse<span className="text-[#3B82F6]">AI</span>
-            </h1>
-            <p className="text-xs text-[#475569] mt-2 font-sans max-w-sm mx-auto leading-relaxed">
-              Deep-nested employee comments semantic discovery, sentiment weights & thematic mapping dashboard
-            </p>
-
-            {/* Back to Overview option (Centered Layout - Responsive) */}
-            {(backupData || currentDataset) && (
-              <div className="mt-4 flex justify-center">
+              {(backupData || currentDataset) && (
                 <button
+                  id="onboarding-back-to-overview-btn"
                   type="button"
-                  id="onboarding-back-center-btn"
                   onClick={() => {
                     if (backupData) {
                       setData(backupData);
@@ -1164,360 +1125,395 @@ function DashboardContainer() {
                       setUploadedFileName(currentDataset.name);
                     }
                   }}
-                  className="flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 border border-blue-100 text-blue-700 font-bold font-display text-xs px-4.5 py-2.5 rounded-xl transition-all cursor-pointer shadow-xs uppercase tracking-wider"
+                  className="flex items-center gap-1.5 text-sm font-medium text-[#3B82F6] hover:text-[#2563EB] transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
-                  Cancel & Return to Overview
+                  Return to Overview
                 </button>
-              </div>
-            )}
-            
-            {/* Dynamic tabs for onboarding */}
-            <div className="flex justify-center bg-[#E2E8F0]/50 p-1 rounded-2xl border border-[#E2E8F0] max-w-lg mx-auto mt-6 gap-1">
-              <button
-                type="button"
-                onClick={() => setOnboardingTab("csv")}
-                className={`flex-1 text-xs font-bold font-display px-3 py-2.5 rounded-xl transition-all cursor-pointer ${
-                  onboardingTab === "csv"
-                    ? "bg-white text-[#0F172A] shadow-xs font-bold"
-                    : "text-[#64748B] hover:text-[#0F172A]"
-                }`}
-              >
-                Upload Feedback CSV
-              </button>
-              <button
-                type="button"
-                onClick={() => setOnboardingTab("google_form")}
-                className={`flex-1 text-xs font-bold font-display px-3 py-2.5 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                  onboardingTab === "google_form"
-                    ? "bg-white text-[#0F172A] shadow-xs font-bold"
-                    : "text-[#64748B] hover:text-[#0F172A]"
-                }`}
-              >
-                <Database className="w-3.5 h-3.5 text-[#3B82F6]" />
-                Google Forms
-              </button>
-              <button
-                type="button"
-                onClick={() => setOnboardingTab("ms_form")}
-                className={`flex-1 text-xs font-bold font-display px-3 py-2.5 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                  onboardingTab === "ms_form"
-                    ? "bg-white text-[#0F172A] shadow-xs font-bold"
-                    : "text-[#64748B] hover:text-[#0F172A]"
-                }`}
-              >
-                <Database className="w-3.5 h-3.5 text-[#0078D4]" />
-                Microsoft Forms
-              </button>
+              )}
             </div>
 
-            {onboardingTab === "csv" && (
-              <div
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
-                className={`w-full max-w-md h-72 border-2 border-dashed rounded-3xl mt-6 flex flex-col justify-center items-center p-6 cursor-pointer select-none transition-all duration-300 ${
-                  isDragging
-                    ? "border-[#3B82F6] bg-blue-50/50"
-                    : "border-[#E2E8F0] bg-white hover:border-[#3B82F6] hover:bg-slate-50 shadow-xs"
-                }`}
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="hidden sm:flex items-center gap-2 text-sm text-[#475569]">
+                <User className="w-4 h-4 text-[#64748B]" />
+                <span className="truncate max-w-[180px]" title={currentUser.email || ""}>
+                  {currentUser.email || "Workspace User"}
+                </span>
+              </div>
+              <button
+                id="empty-logout-btn"
+                type="button"
+                onClick={logoutUser}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] hover:border-[#CBD5E1] hover:bg-[#F8FAFC] text-xs font-medium text-[#475569] hover:text-[#EF4444] transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={selectFileInput}
-                  accept=".csv"
-                  className="hidden"
-                />
-                <UploadCloud className={`w-12 h-12 ${isDragging ? "text-[#F59E0B] animate-bounce" : "text-[#3B82F6]"} transition-colors`} />
-                
-                <h3 className="text-xs font-bold font-display uppercase tracking-wider text-[#0F172A] mt-4">
-                  Drop your feedback CSV here
-                </h3>
-                <p className="text-xs text-[#64748B] mt-1.5 font-sans text-center max-w-[280px] leading-relaxed">
-                  Upload CSV file containing employee review columns to begin high fidelity NLP analysis.
-                </p>
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign out</span>
+              </button>
+            </div>
+          </header>
 
-                <button type="button" className="bg-[#3B82F6] hover:bg-[#2563EB] text-white font-bold font-display text-xs px-5 py-2.5 rounded-xl shadow-xs cursor-pointer uppercase tracking-wider mt-5 transition-colors">
-                  Browse CSV File
+          {/* Centered Import Workspace */}
+          <main className="flex-1 flex flex-col items-center justify-center px-6 py-12">
+            <div className="w-full max-w-xl">
+              <div className="text-center mb-8">
+                <h1 className="text-3xl font-bold font-display tracking-tight text-[#0F172A]">
+                  Import Employee Feedback
+                </h1>
+                <p className="text-sm text-[#475569] mt-2 max-w-md mx-auto leading-relaxed">
+                  Upload a survey CSV or connect Google Forms and Microsoft Forms to analyze sentiment, themes, and department trends.
+                </p>
+              </div>
+
+              {/* Segmented Source Selector */}
+              <div className="grid grid-cols-3 bg-[#F1F5F9] p-1 rounded-xl border border-[#E2E8F0] gap-1">
+                <button
+                  type="button"
+                  onClick={() => setOnboardingTab("csv")}
+                  className={`text-sm font-medium px-3 py-2 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                    onboardingTab === "csv"
+                      ? "bg-white text-[#0F172A] shadow-2xs font-semibold"
+                      : "text-[#475569] hover:text-[#0F172A]"
+                  }`}
+                >
+                  Upload CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOnboardingTab("google_form")}
+                  className={`text-sm font-medium px-3 py-2 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                    onboardingTab === "google_form"
+                      ? "bg-white text-[#0F172A] shadow-2xs font-semibold"
+                      : "text-[#475569] hover:text-[#0F172A]"
+                  }`}
+                >
+                  <Database className="w-3.5 h-3.5 text-[#3B82F6]" />
+                  Google Forms
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOnboardingTab("ms_form")}
+                  className={`text-sm font-medium px-3 py-2 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                    onboardingTab === "ms_form"
+                      ? "bg-white text-[#0F172A] shadow-2xs font-semibold"
+                      : "text-[#475569] hover:text-[#0F172A]"
+                  }`}
+                >
+                  <Database className="w-3.5 h-3.5 text-[#0078D4]" />
+                  Microsoft Forms
                 </button>
               </div>
-            )}
 
-            {onboardingTab === "google_form" && (
-              <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-3xl mt-6 p-6 shadow-xs transition-all flex flex-col text-left">
-                {!googleAccessToken ? (
-                  <div className="flex flex-col items-center text-center py-6">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#3B82F6] to-[#60A5FA] flex items-center justify-center shadow-xs mb-1">
-                      <Database className="w-6 h-6 text-white" />
-                    </div>
-                    <h3 className="text-xs font-bold font-display uppercase tracking-wider text-[#0F172A] mt-5">Connect Google Forms</h3>
-                    <p className="text-xs text-[#64748B] mt-2 max-w-[280px] leading-relaxed text-center">
-                      Authorize secure Google API access to instantly search, list, and pull team reviews from live Google Form questionnaires.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        try {
-                          await loginWithGoogle();
-                        } catch (err: any) {
-                          setErrorMessage(`Connection Error: ${err.message || err}`);
-                        }
-                      }}
-                      className="bg-[#0F172A] hover:bg-slate-800 text-white font-bold font-display text-xs px-5 py-3 rounded-xl shadow-xs cursor-pointer uppercase tracking-wider mt-5 transition-colors flex items-center gap-2"
-                    >
-                      <Database className="w-4 h-4 text-white" />
-                      Connect Workspace
-                    </button>
+              {/* CSV Dropzone */}
+              {onboardingTab === "csv" && (
+                <div
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  onClick={() => fileInputRef.current?.click()}
+                  className={`w-full border border-dashed rounded-xl mt-5 py-12 px-8 flex flex-col justify-center items-center cursor-pointer select-none transition-colors duration-150 ${
+                    isDragging
+                      ? "border-[#3B82F6] bg-[#EFF6FF]/60"
+                      : "border-[#CBD5E1] bg-white hover:border-[#3B82F6] hover:bg-[#F8FAFC]/50 shadow-2xs"
+                  }`}
+                >
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={selectFileInput}
+                    accept=".csv"
+                    className="hidden"
+                  />
+                  <div className="w-12 h-12 rounded-xl bg-[#EFF6FF] flex items-center justify-center mb-4">
+                    <UploadCloud className={`w-6 h-6 ${isDragging ? "text-[#2563EB]" : "text-[#3B82F6]"}`} />
                   </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3 mb-1">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span className="text-[10px] font-bold font-display uppercase text-slate-500 tracking-wider">Workspace Sync Connected</span>
+
+                  <h2 className="text-base font-semibold font-display text-[#0F172A]">
+                    Drop your feedback CSV here
+                  </h2>
+                  <p className="text-sm text-[#64748B] mt-1.5 text-center max-w-sm leading-relaxed">
+                    Supports employee review columns for ratings, likes, dislikes, department, and location.
+                  </p>
+
+                  <button
+                    type="button"
+                    className="bg-[#3B82F6] hover:bg-[#2563EB] text-white font-medium text-sm px-5 py-2.5 rounded-lg shadow-2xs cursor-pointer mt-6 transition-colors whitespace-nowrap"
+                  >
+                    Browse CSV File
+                  </button>
+                </div>
+              )}
+
+              {/* Google Forms Sync */}
+              {onboardingTab === "google_form" && (
+                <div className="w-full bg-white border border-[#E2E8F0] rounded-xl mt-5 p-6 shadow-2xs text-left">
+                  {!googleAccessToken ? (
+                    <div className="flex flex-col items-center text-center py-6">
+                      <div className="w-12 h-12 rounded-xl bg-[#EFF6FF] flex items-center justify-center mb-4">
+                        <Database className="w-6 h-6 text-[#3B82F6]" />
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => logoutUser()}
-                        className="text-[10px] font-bold text-red-500 hover:text-red-700 font-sans cursor-pointer flex items-center gap-1"
-                      >
-                        Disconnect
-                      </button>
-                    </div>
-
-                    <form onSubmit={handleFetchGoogleForm} className="space-y-4">
-                      <div>
-                        <label className="block text-[10px] font-bold text-[#0F172A] uppercase tracking-wider mb-1.5 font-display" htmlFor="google-form-input">
-                          Google Form ID or Browser Link
-                        </label>
-                        <input
-                          id="google-form-input"
-                          type="text"
-                          className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs outline-none focus:border-[#3B82F6] focus:bg-white text-[#0F172A] font-sans transition-colors"
-                          placeholder="https://docs.google.com/forms/d/..."
-                          value={formInputText}
-                          onChange={(e) => setFormInputText(e.target.value)}
-                          required
-                        />
-                        <p className="text-[10px] text-[#64748B] mt-1.5 leading-relaxed">
-                          Enter the full browser editor Link or the Form ID from standard Google Forms.
-                        </p>
-                      </div>
-
-                      <button
-                        type="submit"
-                        disabled={fetchingForm}
-                        className="w-full bg-[#3B82F6] hover:bg-[#2563EB] text-white font-bold font-display text-xs py-3 rounded-xl shadow-xs cursor-pointer uppercase tracking-wider transition-colors flex items-center justify-center gap-2"
-                      >
-                        {fetchingForm ? (
-                          <>
-                            <Loader2 className="w-4 h-4 text-white animate-spin" />
-                            Fetching Form Responses...
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="w-4 h-4 text-white animate-pulse" />
-                            Fetch Responses
-                          </>
-                        )}
-                      </button>
-                    </form>
-
-                    <div className="border-t border-[#F1F5F9] pt-4 flex flex-col items-center">
-                      <button
-                        type="button"
-                        onClick={handleLoadFormMock}
-                        className="text-xs text-[#3B82F6] hover:text-[#2563EB] font-bold font-display flex items-center gap-1 cursor-pointer hover:underline"
-                      >
-                        <Database className="w-3.5 h-3.5" />
-                        Simulate Sample Workspace Feedback Form
-                      </button>
-                      <p className="text-[9px] text-[#94A3B8] text-center mt-1 leading-relaxed">
-                        Test the real-time parsing engine instantly. No live forms required to trial.
+                      <h2 className="text-base font-semibold font-display text-[#0F172A]">
+                        Connect Google Forms
+                      </h2>
+                      <p className="text-sm text-[#64748B] mt-1.5 max-w-sm leading-relaxed">
+                        Authorize read access to pull live employee survey responses directly from your Google Forms.
                       </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {onboardingTab === "ms_form" && (
-              <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-3xl mt-6 p-6 shadow-xs transition-all flex flex-col text-left">
-                {!msAccessToken ? (
-                  <div className="flex flex-col items-center text-center py-6">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#0078D4] to-[#60A5FA] flex items-center justify-center shadow-xs mb-1">
-                      <Database className="w-6 h-6 text-white" />
-                    </div>
-                    <h3 className="text-xs font-bold font-display uppercase tracking-wider text-[#0F172A] mt-5">Connect Microsoft Forms</h3>
-                    <p className="text-xs text-[#64748B] mt-2 max-w-[280px] leading-relaxed text-center">
-                      Authorize secure Microsoft API access to instantly search, list, and pull team reviews from live MS Forms.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={loginWithMicrosoft}
-                      disabled={fetchingMsForm}
-                      className="bg-[#0F172A] hover:bg-slate-800 text-white font-bold font-display text-xs px-5 py-3 rounded-xl shadow-xs cursor-pointer uppercase tracking-wider mt-5 transition-colors flex items-center gap-2"
-                    >
-                      {fetchingMsForm ? (
-                        <>
-                          <Loader2 className="w-4 h-4 text-white animate-spin" />
-                          Connecting...
-                        </>
-                      ) : (
-                        <>
-                          <Database className="w-4 h-4 text-white" />
-                          Connect Microsoft Account
-                        </>
-                      )}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3 mb-1">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-[#0078D4] animate-pulse"></span>
-                        <span className="text-[10px] font-bold font-display uppercase text-slate-500 tracking-wider">MS Forms Sync Connected</span>
-                      </div>
                       <button
                         type="button"
-                        onClick={logoutMicrosoft}
-                        className="text-[10px] font-bold text-red-500 hover:text-red-700 font-sans cursor-pointer flex items-center gap-1"
+                        onClick={async () => {
+                          try {
+                            await loginWithGoogle();
+                          } catch (err: any) {
+                            setErrorMessage(`Connection Error: ${err.message || err}`);
+                          }
+                        }}
+                        className="bg-[#0F172A] hover:bg-[#1E293B] text-white font-medium text-sm px-5 py-2.5 rounded-lg cursor-pointer mt-6 transition-colors flex items-center gap-2 whitespace-nowrap"
                       >
-                        Disconnect
+                        <Database className="w-4 h-4 text-white" />
+                        Connect Google Account
                       </button>
                     </div>
-
-                    <form onSubmit={handleFetchMsForm} className="space-y-4">
-                      <div>
-                        <label className="block text-[10px] font-bold text-[#0F172A] uppercase tracking-wider mb-1.5 font-display" htmlFor="ms-form-input">
-                          Microsoft Form ID or Share Link
-                        </label>
-                        <input
-                          id="ms-form-input"
-                          type="text"
-                          className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs outline-none focus:border-[#0078D4] focus:bg-white text-[#0F172A] font-sans transition-colors"
-                          placeholder="https://forms.office.com/Pages/ResponsePage.aspx?id=..."
-                          value={msFormInputText}
-                          onChange={(e) => setMsFormInputText(e.target.value)}
-                          required
-                        />
-                        <p className="text-[10px] text-[#64748B] mt-1.5 leading-relaxed">
-                          Enter the full sharing response public Link or the Page Form ID from your MS Office active Forms dashboard.
-                        </p>
+                  ) : (
+                    <div className="space-y-5">
+                      <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3.5">
+                        <span className="text-xs font-medium text-[#059669]">Google Workspace connected</span>
+                        <button
+                          type="button"
+                          onClick={() => logoutUser()}
+                          className="text-xs font-medium text-[#EF4444] hover:text-[#DC2626] cursor-pointer"
+                        >
+                          Disconnect
+                        </button>
                       </div>
 
+                      <form onSubmit={handleFetchGoogleForm} className="space-y-4">
+                        <div>
+                          <label
+                            className="block text-sm font-medium text-[#0F172A] mb-1.5"
+                            htmlFor="google-form-input"
+                          >
+                            Google Form ID or URL
+                          </label>
+                          <input
+                            id="google-form-input"
+                            type="text"
+                            className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-[#3B82F6] focus:bg-white focus:ring-2 focus:ring-[#3B82F6]/15 text-[#0F172A] transition-all"
+                            placeholder="https://docs.google.com/forms/d/..."
+                            value={formInputText}
+                            onChange={(e) => setFormInputText(e.target.value)}
+                            required
+                          />
+                          <p className="text-xs text-[#64748B] mt-1.5">
+                            Paste the browser editor link or Form ID from your Google Form.
+                          </p>
+                        </div>
+
+                        <button
+                          type="submit"
+                          disabled={fetchingForm}
+                          className="w-full bg-[#3B82F6] hover:bg-[#2563EB] text-white font-medium text-sm py-2.5 px-4 rounded-lg shadow-2xs cursor-pointer transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+                        >
+                          {fetchingForm ? (
+                            <>
+                              <Loader2 className="w-4 h-4 text-white animate-spin" />
+                              Fetching Responses...
+                            </>
+                          ) : (
+                            "Fetch Form Responses"
+                          )}
+                        </button>
+                      </form>
+
+                      <div className="border-t border-[#F1F5F9] pt-4 flex flex-col items-center">
+                        <button
+                          type="button"
+                          onClick={handleLoadFormMock}
+                          className="text-sm text-[#3B82F6] hover:text-[#2563EB] font-medium flex items-center gap-1.5 cursor-pointer hover:underline"
+                        >
+                          <Database className="w-3.5 h-3.5" />
+                          Load Sample Google Form Responses
+                        </button>
+                        <p className="text-xs text-[#64748B] text-center mt-1">
+                          Preview the form import flow without connecting a live form.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Microsoft Forms Sync */}
+              {onboardingTab === "ms_form" && (
+                <div className="w-full bg-white border border-[#E2E8F0] rounded-xl mt-5 p-6 shadow-2xs text-left">
+                  {!msAccessToken ? (
+                    <div className="flex flex-col items-center text-center py-6">
+                      <div className="w-12 h-12 rounded-xl bg-[#EFF6FF] flex items-center justify-center mb-4">
+                        <Database className="w-6 h-6 text-[#0078D4]" />
+                      </div>
+                      <h2 className="text-base font-semibold font-display text-[#0F172A]">
+                        Connect Microsoft Forms
+                      </h2>
+                      <p className="text-sm text-[#64748B] mt-1.5 max-w-sm leading-relaxed">
+                        Authorize Microsoft Graph access to import live survey responses from your organization's forms.
+                      </p>
                       <button
-                        type="submit"
+                        type="button"
+                        onClick={loginWithMicrosoft}
                         disabled={fetchingMsForm}
-                        className="w-full bg-[#0078D4] hover:bg-[#005a9e] text-white font-bold font-display text-xs py-3 rounded-xl shadow-xs cursor-pointer uppercase tracking-wider transition-colors flex items-center justify-center gap-2"
+                        className="bg-[#0F172A] hover:bg-[#1E293B] text-white font-medium text-sm px-5 py-2.5 rounded-lg cursor-pointer mt-6 transition-colors flex items-center gap-2 whitespace-nowrap disabled:opacity-60"
                       >
                         {fetchingMsForm ? (
                           <>
                             <Loader2 className="w-4 h-4 text-white animate-spin" />
-                            Fetching Responses...
+                            Connecting...
                           </>
                         ) : (
                           <>
-                            <Sparkles className="w-4 h-4 text-white animate-pulse" />
-                            Fetch Responses
+                            <Database className="w-4 h-4 text-white" />
+                            Connect Microsoft Account
                           </>
                         )}
                       </button>
-                    </form>
-
-                    <div className="border-t border-[#F1F5F9] pt-4 flex flex-col items-center">
-                      <button
-                        type="button"
-                        onClick={handleLoadMsFormMock}
-                        className="text-xs text-[#0078D4] hover:text-[#005a9e] font-bold font-display flex items-center gap-1 cursor-pointer hover:underline"
-                      >
-                        <Database className="w-3.5 h-3.5" />
-                        Simulate Sample MS Forms Pulse feedback
-                      </button>
-                      <p className="text-[9px] text-[#94A3B8] text-center mt-1 leading-relaxed">
-                        Test the real-time parsing engine instantly. No live forms required to trial.
-                      </p>
                     </div>
-                  </div>
-                )}
+                  ) : (
+                    <div className="space-y-5">
+                      <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3.5">
+                        <span className="text-xs font-medium text-[#0078D4]">Microsoft Forms connected</span>
+                        <button
+                          type="button"
+                          onClick={logoutMicrosoft}
+                          className="text-xs font-medium text-[#EF4444] hover:text-[#DC2626] cursor-pointer"
+                        >
+                          Disconnect
+                        </button>
+                      </div>
+
+                      <form onSubmit={handleFetchMsForm} className="space-y-4">
+                        <div>
+                          <label
+                            className="block text-sm font-medium text-[#0F172A] mb-1.5"
+                            htmlFor="ms-form-input"
+                          >
+                            Microsoft Form ID or Share Link
+                          </label>
+                          <input
+                            id="ms-form-input"
+                            type="text"
+                            className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-[#0078D4] focus:bg-white focus:ring-2 focus:ring-[#0078D4]/15 text-[#0F172A] transition-all"
+                            placeholder="https://forms.office.com/Pages/ResponsePage.aspx?id=..."
+                            value={msFormInputText}
+                            onChange={(e) => setMsFormInputText(e.target.value)}
+                            required
+                          />
+                          <p className="text-xs text-[#64748B] mt-1.5">
+                            Paste the response link or Form ID from your Microsoft Forms dashboard.
+                          </p>
+                        </div>
+
+                        <button
+                          type="submit"
+                          disabled={fetchingMsForm}
+                          className="w-full bg-[#0078D4] hover:bg-[#005a9e] text-white font-medium text-sm py-2.5 px-4 rounded-lg shadow-2xs cursor-pointer transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+                        >
+                          {fetchingMsForm ? (
+                            <>
+                              <Loader2 className="w-4 h-4 text-white animate-spin" />
+                              Fetching Responses...
+                            </>
+                          ) : (
+                            "Fetch Form Responses"
+                          )}
+                        </button>
+                      </form>
+
+                      <div className="border-t border-[#F1F5F9] pt-4 flex flex-col items-center">
+                        <button
+                          type="button"
+                          onClick={handleLoadMsFormMock}
+                          className="text-sm text-[#0078D4] hover:text-[#005a9e] font-medium flex items-center gap-1.5 cursor-pointer hover:underline"
+                        >
+                          <Database className="w-3.5 h-3.5" />
+                          Load Sample Microsoft Form Responses
+                        </button>
+                        <p className="text-xs text-[#64748B] text-center mt-1">
+                          Preview the form import flow without connecting a live form.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {errorMessage && (
+                <div className="mt-4 flex items-start gap-2.5 bg-[#FEF2F2] border border-[#FCA5A5] p-3.5 rounded-xl text-sm text-[#DC2626] text-left">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{errorMessage}</span>
+                </div>
+              )}
+
+              {/* Quick Actions Footer */}
+              <div className="flex flex-col sm:flex-row items-center gap-3 mt-5">
+                <button
+                  type="button"
+                  onClick={loadMockCorporatePool}
+                  className="w-full sm:flex-1 flex items-center justify-center gap-2 bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#CBD5E1] text-[#0F172A] py-2.5 px-4 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
+                >
+                  <Database className="w-4 h-4 text-[#3B82F6]" />
+                  Load Sample Dataset
+                </button>
+
+                <button
+                  type="button"
+                  onClick={triggerTemplateDownload}
+                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 text-[#475569] hover:text-[#0F172A] py-2.5 px-4 rounded-lg text-sm font-medium border border-transparent hover:border-[#E2E8F0] hover:bg-white transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Download className="w-4 h-4 text-[#64748B]" />
+                  Download CSV Template
+                </button>
               </div>
-            )}
 
-            {errorMessage && (
-              <div className="mt-4 flex items-center gap-2 bg-[#FEF2F2] border border-[#FCA5A5] p-3 rounded-xl text-xs text-[#DC2626] text-left">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{errorMessage}</span>
+              <div className="flex items-center justify-center gap-2.5 mt-8 pt-6 border-t border-[#E2E8F0] text-xs text-[#64748B]">
+                <span>RoBERTa Sentiment</span>
+                <span aria-hidden="true">·</span>
+                <span>TF-IDF Keywords</span>
+                <span aria-hidden="true">·</span>
+                <span>BERTopic Themes</span>
               </div>
-            )}
-
-            <div className="flex flex-col gap-2 mt-6 w-full max-w-md mx-auto">
-              <button
-                onClick={loadMockCorporatePool}
-                className="w-full flex items-center justify-center gap-2 bg-white hover:bg-slate-50 border border-[#E2E8F0] text-[#0F172A] py-3 px-4 rounded-xl text-xs font-bold font-display transition-all duration-200 cursor-pointer uppercase tracking-wider shadow-xs"
-              >
-                <Database className="w-4 h-4 text-[#3B82F6]" />
-                Simulate Pre-Analyzed HR Dataset
-              </button>
-
-              <button
-                onClick={triggerTemplateDownload}
-                className="w-full flex items-center justify-center gap-1 text-[#64748B] hover:text-[#0F172A] py-2.5 px-4 rounded-xl text-xs font-sans transition-all duration-150 cursor-pointer underline decoration-dotted capitalize"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Download standard model template.csv
-              </button>
             </div>
-
-            <div className="flex justify-center flex-wrap gap-2 mt-8 border-t border-[#E2E8F0] pt-6">
-              <span className="text-[10px] font-bold font-display px-3 py-1 bg-[#ECFDF5] border border-[#A7F3D0] rounded-full text-[#047857]">
-                RoBERTa Sentiment
-              </span>
-              <span className="text-[10px] font-bold font-display px-3 py-1 bg-[#EEF2FF] border border-[#C7D2FE] rounded-full text-[#4338CA]">
-                TF-IDF specificity
-              </span>
-              <span className="text-[10px] font-bold font-display px-3 py-1 bg-[#FFFBEB] border border-[#FDE68A] rounded-full text-[#B45309]">
-                BERTopic Themes
-              </span>
-            </div>
-            
-            <p className="text-[10px] text-[#94A3B8] mt-4 font-mono">
-              EMPulseAI HIPAA Secured Workspace Model • Unified Setup
-            </p>
-          </div>
-        </main>
+          </main>
+        </div>
       ) : (
         /* INTERACTIVE DESKTOP WORKING AREA */
         <div className="flex flex-col h-screen overflow-hidden bg-[#F8FAFC]">
-          {/* HEADER BAR */}
-          <header className="h-[64px] border-b border-[#E2E8F0] bg-white px-5 flex items-center justify-between z-10 select-none shrink-0 shadow-xs" id="empulse-navbar">
-            <div className="flex items-center gap-3">
-              <span className="text-lg font-extrabold font-display tracking-tight cursor-default text-[#0F172A]">
+          {/* TOP BAR (3-Zone Contract: Brand — Clean Underline Nav — Account) */}
+          <header
+            className="h-16 border-b border-[#E2E8F0] bg-white px-6 flex items-center justify-between gap-8 z-20 select-none shrink-0"
+            id="empulse-navbar"
+          >
+            {/* Zone 1: Brand Wordmark */}
+            <div className="flex items-center shrink-0">
+              <span className="text-lg font-bold font-display tracking-tight cursor-default text-[#0F172A] whitespace-nowrap shrink-0">
                 EMPulse<span className="text-[#3B82F6]">AI</span>
               </span>
-              <div className="hidden sm:flex items-center gap-1.5 bg-[#EFF6FF] border border-[#BFDBFE] px-2.5 py-0.5 rounded-full">
-                <span className="text-[9px] font-bold text-[#1D4ED8] uppercase leading-none font-display">RoBERTa & BERTopic Pipelines</span>
-              </div>
             </div>
 
-            {/* Navigation tabs */}
-            <nav className="flex bg-[#F1F5F9] p-1 rounded-2xl border border-[#E2E8F0]">
+            {/* Zone 2: Primary Navigation Tabs */}
+            <nav className="flex items-center gap-7 h-full">
               {[
-                { id: "overview", label: "Overview deck" },
-                { id: "clusters", label: "Clusters deep-dive" },
+                { id: "overview", label: "Overview" },
+                { id: "clusters", label: "Clusters" },
                 { id: "reviews", label: "Feedback Registry" }
               ].map((tab) => {
                 const isActive = activeTab === tab.id;
                 return (
                   <button
                     key={tab.id}
+                    type="button"
                     id={`nav-tab-${tab.id}`}
                     onClick={() => setActiveTab(tab.id as any)}
-                    className={`text-xs font-bold font-display px-4 py-2 rounded-xl transition-all duration-155 cursor-pointer ${
-                      isActive 
-                        ? "bg-[#3B82F6] text-white shadow-xs" 
-                        : "text-[#475569] hover:bg-white hover:text-[#0F172A]"
+                    className={`h-full inline-flex items-center text-sm font-medium border-b-2 transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
+                      isActive
+                        ? "border-[#3B82F6] text-[#0F172A] font-semibold"
+                        : "border-transparent text-[#64748B] hover:text-[#0F172A]"
                     }`}
                   >
                     {tab.label}
@@ -1526,177 +1522,26 @@ function DashboardContainer() {
               })}
             </nav>
 
-            {/* Quick Actions Panel */}
-            <div className="flex items-center gap-3">
-              {/* Interactive Dashboard Filter Trigger */}
-              <button
-                id="header-filter-btn"
-                onClick={() => setFilterOpen(!filterOpen)}
-                className={`flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl border transition-all cursor-pointer select-none ${
-                  filterOpen 
-                    ? "bg-[#3B82F6] text-white border-[#3B82F6] shadow-sm" 
-                    : "bg-white hover:bg-slate-50 border-[#E2E8F0] text-[#0F172A]"
-                }`}
-                title="Toggle Dashboard Filters"
-              >
-                <SlidersHorizontal className={`w-3.5 h-3.5 ${filterOpen ? "text-white" : "text-[#3B82F6]"}`} />
-                <span>Filters</span>
-                {activeFiltersCount > 0 && (
-                  <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full ${
-                    filterOpen ? "bg-white text-[#3B82F6]" : "bg-[#3B82F6] text-white"
-                  }`}>
-                    {activeFiltersCount}
-                  </span>
-                )}
-              </button>
-
-              {/* SAVED REPO ARCHIVES SELECTOR */}
-              <div className="relative" ref={historyRef} id="history-header-dropdown">
-                <button
-                  id="header-history-btn"
-                  onClick={() => setHistoryOpen(!historyOpen)}
-                  className="flex items-center gap-1.5 text-xs font-semibold bg-white hover:bg-slate-50 border border-[#E2E8F0] px-3.5 py-2 rounded-xl text-[#0F172A] transition-all cursor-pointer select-none"
-                >
-                  <History className="w-3.5 h-3.5 text-[#3B82F6]" />
-                  <span>History ({datasets.length})</span>
-                  <ChevronDown className={`w-3 h-3 text-[#475569] transition-transform ${historyOpen ? "rotate-180" : ""}`} />
-                </button>
-
-                {historyOpen && (
-                  <div className="absolute right-0 mt-2.5 w-72 bg-white border border-[#E2E8F0] rounded-2xl shadow-xl z-40 p-2 text-left animate-fade-in focus:outline-none">
-                    <span className="block text-[10px] font-bold text-[#64748B] uppercase px-2 py-1.5 border-b border-[#F1F5F9] mb-1.5">
-                      SAVED HR DATABASE INDEX ({isFirebaseCloud ? "CLOUD" : "CLIENT STORAGE"})
-                    </span>
-
-                    {datasets.length === 0 ? (
-                      <p className="text-xs text-[#64748B] italic px-2 py-4 text-center">
-                        No saved reviews dataset logs.
-                      </p>
-                    ) : (
-                      <div className="max-h-60 overflow-y-auto space-y-1">
-                        {datasets.map((item) => {
-                          const isCurrent = currentDataset?.id === item.id;
-                          return (
-                            <div
-                              key={item.id}
-                              className={`flex items-center justify-between p-2 rounded-xl transition-all ${
-                                isCurrent 
-                                  ? "bg-blue-50/75 border border-[#BFDBFE]" 
-                                  : "hover:bg-slate-50 border border-transparent"
-                              }`}
-                            >
-                              <button
-                                onClick={() => {
-                                  setCurrentDataset(item);
-                                  setHistoryOpen(false);
-                                }}
-                                className="flex-1 text-left cursor-pointer outline-none overflow-hidden"
-                              >
-                                <span className={`block text-xs font-bold truncate ${isCurrent ? "text-blue-700 font-bold" : "text-[#0F172A]"}`}>
-                                  {item.name}
-                                </span>
-                                <span className="text-[10px] font-mono text-[#64748B] block mt-0.5">
-                                  {item.rowCount} records • {new Date(item.uploadedAt).toLocaleDateString()}
-                                </span>
-                              </button>
-
-                              {deleteConfirmId === item.id ? (
-                                <div className="flex items-center gap-1 shrink-0 ml-1">
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      deleteDataset(item.id);
-                                      setDeleteConfirmId(null);
-                                    }}
-                                    className="p-1 px-2 text-[10px] font-bold text-white bg-red-500 hover:bg-red-600 rounded-md transition-all cursor-pointer"
-                                    title="Confirm deletion"
-                                  >
-                                    Delete
-                                  </button>
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setDeleteConfirmId(null);
-                                    }}
-                                    className="p-1 px-1.5 text-[10px] font-bold text-[#64748B] bg-slate-100 hover:bg-slate-200 rounded-md transition-all cursor-pointer"
-                                    title="Cancel"
-                                  >
-                                    Cancel
-                                  </button>
-                                </div>
-                              ) : (
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setDeleteConfirmId(item.id);
-                                  }}
-                                  className="p-1.5 text-[#64748B] hover:text-[#EF4444] hover:bg-[#FEF2F2] rounded-lg transition-all cursor-pointer ml-1 shrink-0"
-                                  title="Delete from list"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Combined Sync Forms trigger */}
-              <button
-                id="header-sync-forms-btn"
-                onClick={() => {
-                  setBackupData(data);
-                  setBackupFileName(uploadedFileName);
-                  setData(null);
-                  setOnboardingTab("google_form");
-                }}
-                className="hidden md:flex items-center gap-1.5 text-xs font-semibold bg-white hover:bg-slate-50 border border-[#E2E8F0] px-3.5 py-2 rounded-xl text-blue-600 hover:text-blue-700 transition-colors cursor-pointer"
-              >
-                <Database className="w-4 h-4 text-[#3B82F6]" />
-                Sync Forms
-              </button>
-
-              {/* Upload trigger */}
-              <button
-                id="header-replace-btn"
-                onClick={() => {
-                  fileInputRef.current?.click();
-                }}
-                className="hidden md:flex items-center gap-1.5 text-xs font-semibold bg-white hover:bg-slate-50 border border-[#E2E8F0] px-3.5 py-2 rounded-xl text-[#0F172A] transition-colors cursor-pointer"
-              >
-                <UploadCloud className="w-4 h-4 text-[#3B82F6]" />
-                Replace Data
-              </button>
-
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={selectFileInput}
-                accept=".csv"
-                className="hidden"
-              />
-
-              {/* Account Dropdown */}
-              <div className="flex items-center gap-2 bg-slate-50 border border-[#E2E8F0] px-3 py-2 rounded-xl select-none">
-                <div className="w-4.5 h-4.5 rounded-full bg-blue-100 flex items-center justify-center">
-                  <User className="w-3 h-3 text-[#2563EB]" />
+            {/* Zone 3: Account Profile & Sign Out */}
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="hidden md:flex items-center gap-2 text-sm text-[#475569]">
+                <div className="w-7 h-7 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center shrink-0">
+                  <User className="w-3.5 h-3.5 text-[#3B82F6]" />
                 </div>
-                <span className="hidden lg:inline text-xs font-semibold text-[#334155] truncate max-w-[100px]" title={currentUser.email || ""}>
+                <span className="truncate max-w-[160px] font-medium text-[#334155]" title={currentUser.email || ""}>
                   {currentUser.email}
                 </span>
-                <button
-                  id="header-logout-btn"
-                  onClick={logoutUser}
-                  className="hover:text-[#EF4444] text-[#64748B] hover:bg-white/50 p-1 rounded-md transition-all cursor-pointer outline-none ml-1.5"
-                  title="Logout session"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                </button>
               </div>
+              <button
+                id="header-logout-btn"
+                type="button"
+                onClick={logoutUser}
+                className="flex items-center gap-1.5 text-xs font-medium text-[#64748B] hover:text-[#EF4444] border border-[#E2E8F0] hover:border-[#FCA5A5] bg-white hover:bg-[#FEF2F2]/50 px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                title="Sign out"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Sign out</span>
+              </button>
             </div>
           </header>
 
@@ -1704,15 +1549,15 @@ function DashboardContainer() {
           <div className="flex flex-1 overflow-hidden relative">
             {/* Backdrop overlay for filter drawer */}
             {filterOpen && (
-              <div 
-                className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-30 transition-opacity cursor-pointer animate-fade-in" 
+              <div
+                className="fixed inset-0 bg-[#0F172A]/30 backdrop-blur-xs z-30 transition-opacity cursor-pointer animate-fade-in"
                 onClick={() => setFilterOpen(false)}
               />
             )}
 
             {/* Sliding filter drawer overlay */}
-            <div 
-              className={`fixed top-0 bottom-0 left-0 w-64 bg-white z-40 shadow-2xl transition-transform duration-300 transform border-r border-[#E2E8F0] ${
+            <div
+              className={`fixed top-0 bottom-0 left-0 w-72 bg-white z-40 shadow-xl transition-transform duration-200 ease-out border-r border-[#E2E8F0] ${
                 filterOpen ? "translate-x-0" : "-translate-x-full"
               }`}
             >
@@ -1726,28 +1571,217 @@ function DashboardContainer() {
               />
             </div>
 
-            <main className="flex-1 overflow-y-auto bg-[#F8FAFC] p-5 h-[calc(100vh-64px)] select-none">
-              {activeTab === "overview" && (
-                <TabOverview filteredRows={filteredRows} unfilteredRows={data.rows} />
-              )}
-              {activeTab === "clusters" && (
-                <TabClusters
-                  filteredRows={filteredRows}
-                  unfilteredRows={data.rows}
-                  tfidfData={data.tfidf}
-                  bertopicData={data.bertopic}
-                  metaClusters={data.meta.clusters}
-                  onExportCSV={triggerFullDatasetExportCSV}
-                  onExportJSON={triggerFullDatasetExportJSON}
-                />
-              )}
-              {activeTab === "reviews" && (
-                <TabReviews 
-                  filteredRows={filteredRows} 
-                  onExportCSV={triggerFullDatasetExportCSV} 
-                  onExportJSON={triggerFullDatasetExportJSON}
-                />
-              )}
+            <main className="flex-1 overflow-y-auto bg-[#F8FAFC] px-6 py-6 h-[calc(100vh-64px)]">
+              <div className="max-w-[1400px] mx-auto flex flex-col gap-6">
+                {/* Contextual Workspace Sub-Header & Controls */}
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-[#E2E8F0]">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <h1 className="text-xl font-bold font-display text-[#0F172A] tracking-tight truncate">
+                        {uploadedFileName || currentDataset?.name || "Employee Feedback Analysis"}
+                      </h1>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-[#64748B] mt-1 tabular-nums">
+                      <span>{filteredRows.length.toLocaleString()} of {data.rows.length.toLocaleString()} reviews</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{data.meta.departments.length} departments</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{data.meta.clusters.length} thematic clusters</span>
+                    </div>
+                  </div>
+
+                  {/* Workspace Toolbar Actions */}
+                  <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+                    {/* Interactive Dashboard Filter Trigger */}
+                    <button
+                      id="header-filter-btn"
+                      type="button"
+                      onClick={() => setFilterOpen(!filterOpen)}
+                      className={`flex items-center gap-2 text-sm font-medium px-3.5 py-2 rounded-lg border transition-colors cursor-pointer select-none whitespace-nowrap shrink-0 ${
+                        filterOpen || activeFiltersCount > 0
+                          ? "bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]"
+                          : "bg-white hover:bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#CBD5E1] text-[#0F172A]"
+                      }`}
+                      title="Toggle Dashboard Filters"
+                    >
+                      <SlidersHorizontal className="w-4 h-4 text-[#3B82F6]" />
+                      <span>Filters</span>
+                      {activeFiltersCount > 0 && (
+                        <span className="text-xs font-mono font-semibold text-[#2563EB] tabular-nums">
+                          ({activeFiltersCount})
+                        </span>
+                      )}
+                    </button>
+
+                    {/* Dataset History Dropdown */}
+                    <div className="relative" ref={historyRef} id="history-header-dropdown">
+                      <button
+                        id="header-history-btn"
+                        type="button"
+                        onClick={() => setHistoryOpen(!historyOpen)}
+                        className="flex items-center gap-2 text-sm font-medium bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#CBD5E1] px-3.5 py-2 rounded-lg text-[#0F172A] transition-colors cursor-pointer select-none whitespace-nowrap shrink-0"
+                      >
+                        <History className="w-4 h-4 text-[#64748B]" />
+                        <span className="tabular-nums">Datasets ({datasets.length})</span>
+                        <ChevronDown className={`w-3.5 h-3.5 text-[#64748B] transition-transform duration-150 ${historyOpen ? "rotate-180" : ""}`} />
+                      </button>
+
+                      {historyOpen && (
+                        <div className="absolute right-0 mt-2 w-80 bg-white border border-[#E2E8F0] rounded-xl shadow-lg z-40 p-2 text-left animate-fade-in focus:outline-none">
+                          <div className="flex items-center justify-between px-2.5 py-2 border-b border-[#F1F5F9] mb-1.5">
+                            <span className="text-xs font-semibold text-[#0F172A]">Saved Datasets</span>
+                            <span className="text-xs text-[#64748B]">
+                              {isFirebaseCloud ? "Cloud synced" : "Local storage"}
+                            </span>
+                          </div>
+
+                          {datasets.length === 0 ? (
+                            <p className="text-xs text-[#64748B] px-3 py-6 text-center">
+                              No saved datasets yet.
+                            </p>
+                          ) : (
+                            <div className="max-h-64 overflow-y-auto space-y-1">
+                              {datasets.map((item) => {
+                                const isCurrent = currentDataset?.id === item.id;
+                                return (
+                                  <div
+                                    key={item.id}
+                                    className={`flex items-center justify-between p-2.5 rounded-lg transition-colors ${
+                                      isCurrent
+                                        ? "bg-[#EFF6FF] border border-[#BFDBFE]"
+                                        : "hover:bg-[#F8FAFC] border border-transparent"
+                                    }`}
+                                  >
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setCurrentDataset(item);
+                                        setHistoryOpen(false);
+                                      }}
+                                      className="flex-1 text-left cursor-pointer outline-none overflow-hidden"
+                                    >
+                                      <span
+                                        className={`block text-sm font-medium truncate ${
+                                          isCurrent ? "text-[#1D4ED8] font-semibold" : "text-[#0F172A]"
+                                        }`}
+                                      >
+                                        {item.name}
+                                      </span>
+                                      <span className="text-xs text-[#64748B] block mt-0.5 tabular-nums">
+                                        {item.rowCount.toLocaleString()} records · {new Date(item.uploadedAt).toLocaleDateString()}
+                                      </span>
+                                    </button>
+
+                                    {deleteConfirmId === item.id ? (
+                                      <div className="flex items-center gap-1 shrink-0 ml-2">
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            deleteDataset(item.id);
+                                            setDeleteConfirmId(null);
+                                          }}
+                                          className="px-2 py-1 text-xs font-medium text-white bg-[#EF4444] hover:bg-[#DC2626] rounded-md transition-colors cursor-pointer"
+                                          title="Confirm deletion"
+                                        >
+                                          Delete
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setDeleteConfirmId(null);
+                                          }}
+                                          className="px-2 py-1 text-xs font-medium text-[#475569] bg-[#F1F5F9] hover:bg-[#E2E8F0] rounded-md transition-colors cursor-pointer"
+                                          title="Cancel"
+                                        >
+                                          Cancel
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setDeleteConfirmId(item.id);
+                                        }}
+                                        className="p-1.5 text-[#64748B] hover:text-[#EF4444] hover:bg-[#FEF2F2] rounded-md transition-colors cursor-pointer ml-1 shrink-0"
+                                        title="Delete dataset"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Combined Sync Forms trigger */}
+                    <button
+                      id="header-sync-forms-btn"
+                      type="button"
+                      onClick={() => {
+                        setBackupData(data);
+                        setBackupFileName(uploadedFileName);
+                        setData(null);
+                        setOnboardingTab("google_form");
+                      }}
+                      className="flex items-center gap-2 text-sm font-medium bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#CBD5E1] px-3.5 py-2 rounded-lg text-[#0F172A] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <Database className="w-4 h-4 text-[#3B82F6]" />
+                      <span>Sync Forms</span>
+                    </button>
+
+                    {/* Upload CSV trigger */}
+                    <button
+                      id="header-replace-btn"
+                      type="button"
+                      onClick={() => {
+                        fileInputRef.current?.click();
+                      }}
+                      className="flex items-center gap-2 text-sm font-medium bg-[#3B82F6] hover:bg-[#2563EB] text-white px-4 py-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
+                    >
+                      <UploadCloud className="w-4 h-4" />
+                      <span>Replace Data</span>
+                    </button>
+
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      onChange={selectFileInput}
+                      accept=".csv"
+                      className="hidden"
+                    />
+                  </div>
+                </div>
+
+                {/* Active Tab Content */}
+                {activeTab === "overview" && (
+                  <TabOverview filteredRows={filteredRows} unfilteredRows={data.rows} />
+                )}
+                {activeTab === "clusters" && (
+                  <TabClusters
+                    filteredRows={filteredRows}
+                    unfilteredRows={data.rows}
+                    tfidfData={data.tfidf}
+                    bertopicData={data.bertopic}
+                    metaClusters={data.meta.clusters}
+                    onExportCSV={triggerFullDatasetExportCSV}
+                    onExportJSON={triggerFullDatasetExportJSON}
+                  />
+                )}
+                {activeTab === "reviews" && (
+                  <TabReviews
+                    filteredRows={filteredRows}
+                    onExportCSV={triggerFullDatasetExportCSV}
+                    onExportJSON={triggerFullDatasetExportJSON}
+                  />
+                )}
+              </div>
             </main>
           </div>
         </div>

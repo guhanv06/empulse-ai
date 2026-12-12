@@ -1,14 +1,11 @@
 import React, { useState } from "react";
 import { useAuth } from "../context/AuthContext";
-import { 
-  KeyRound, 
-  Mail, 
-  UserPlus, 
-  LogIn, 
-  AlertCircle, 
+import {
+  KeyRound,
+  Mail,
+  AlertCircle,
   CheckCircle,
-  ShieldCheck,
-  Zap
+  ShieldCheck
 } from "lucide-react";
 
 export default function AuthScreen() {
@@ -17,7 +14,7 @@ export default function AuthScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -46,102 +43,108 @@ export default function AuthScreen() {
     try {
       if (isSignUp) {
         await registerUser(email, password);
-        setSuccess("Account successfully created!");
+        setSuccess("Account created successfully.");
       } else {
         await loginUser(email, password);
-        setSuccess("Successfully authenticated!");
+        setSuccess("Signed in successfully.");
       }
     } catch (err: any) {
-      setError(err?.message || "Authentication failed. Please verify credentials.");
+      setError(err?.message || "Authentication failed. Please verify your credentials.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 relative overflow-hidden select-none" id="auth-screen-container">
-      {/* Decorative ambient bubbles */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-blue-500/5 blur-[120px] pointer-events-none"></div>
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 rounded-full bg-indigo-500/5 blur-[120px] pointer-events-none"></div>
-
-      <div className="w-full max-w-md z-10">
-        {/* Brand header */}
+    <div
+      className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 select-none"
+      id="auth-screen-container"
+    >
+      <div className="w-full max-w-md">
+        {/* Brand Header */}
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-extrabold font-display tracking-tight text-[#0F172A] flex items-center gap-1 justify-center">
+          <h1 className="text-3xl font-bold font-display tracking-tight text-[#0F172A]">
             EMPulse<span className="text-[#3B82F6]">AI</span>
           </h1>
-          <p className="text-xs text-[#475569] mt-2 font-sans max-w-xs mx-auto leading-relaxed">
-            HIPAA-Compliant HR Sentiment discovery & thematic analysis engine
+          <p className="text-sm text-[#475569] mt-2 max-w-xs mx-auto leading-relaxed">
+            Employee sentiment intelligence and thematic feedback analytics
           </p>
         </div>
 
-        {/* Auth form box */}
-        <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-3xl p-8 shadow-md relative">
-          <div className="flex bg-[#F8FAFC] p-1.5 rounded-2xl border border-[#E2E8F0] mb-6">
+        {/* Auth Card */}
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-8 shadow-sm">
+          {/* Segmented Mode Toggle */}
+          <div className="grid grid-cols-2 bg-[#F1F5F9] p-1 rounded-xl border border-[#E2E8F0] mb-6 gap-1">
             <button
               id="toggle-signin-tab"
+              type="button"
               onClick={() => {
                 setIsSignUp(false);
                 setError("");
               }}
-              className={`flex-1 flex items-center justify-center gap-1.5 text-xs font-bold font-display py-2.5 rounded-xl transition-all duration-155 cursor-pointer ${
-                !isSignUp 
-                  ? "bg-[#3B82F6] text-white shadow-xs font-bold" 
-                  : "text-[#475569] hover:bg-white hover:text-[#0F172A]"
+              className={`text-sm font-medium py-2 rounded-lg transition-all cursor-pointer ${
+                !isSignUp
+                  ? "bg-white text-[#0F172A] shadow-2xs font-semibold"
+                  : "text-[#475569] hover:text-[#0F172A]"
               }`}
             >
-              <LogIn className="w-4 h-4" />
               Sign In
             </button>
             <button
               id="toggle-signup-tab"
+              type="button"
               onClick={() => {
                 setIsSignUp(true);
                 setError("");
               }}
-              className={`flex-1 flex items-center justify-center gap-1.5 text-xs font-bold font-display py-2.5 rounded-xl transition-all duration-155 cursor-pointer ${
-                isSignUp 
-                  ? "bg-[#3B82F6] text-white shadow-xs font-bold" 
-                  : "text-[#475569] hover:bg-white hover:text-[#0F172A]"
+              className={`text-sm font-medium py-2 rounded-lg transition-all cursor-pointer ${
+                isSignUp
+                  ? "bg-white text-[#0F172A] shadow-2xs font-semibold"
+                  : "text-[#475569] hover:text-[#0F172A]"
               }`}
             >
-              <UserPlus className="w-4 h-4" />
-              Register
+              Create Account
             </button>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-[10px] font-bold font-display uppercase tracking-wider text-[#475569] mb-1.5">
-                Email Address
+              <label
+                htmlFor="auth-email-input"
+                className="block text-sm font-medium text-[#0F172A] mb-1.5"
+              >
+                Work Email
               </label>
               <div className="relative">
-                <Mail className="absolute left-3.5 top-3.5 w-4 h-4 text-[#94A3B8]" />
+                <Mail className="absolute left-3.5 top-3 w-4 h-4 text-[#94A3B8]" />
                 <input
                   id="auth-email-input"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@company.com"
-                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#3B82F6] rounded-xl py-3 pl-10 pr-4 text-xs font-sans text-[#0F172A] placeholder-[#94A3B8] outline-none transition-all"
+                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#3B82F6] focus:bg-white focus:ring-2 focus:ring-[#3B82F6]/15 rounded-lg py-2.5 pl-10 pr-4 text-sm text-[#0F172A] placeholder-[#94A3B8] outline-none transition-all"
                   required
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold font-display uppercase tracking-wider text-[#475569] mb-1.5">
-                Security Password
+              <label
+                htmlFor="auth-password-input"
+                className="block text-sm font-medium text-[#0F172A] mb-1.5"
+              >
+                Password
               </label>
               <div className="relative">
-                <KeyRound className="absolute left-3.5 top-3.5 w-4 h-4 text-[#94A3B8]" />
+                <KeyRound className="absolute left-3.5 top-3 w-4 h-4 text-[#94A3B8]" />
                 <input
                   id="auth-password-input"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#3B82F6] rounded-xl py-3 pl-10 pr-4 text-xs font-sans text-[#0F172A] placeholder-[#94A3B8] outline-none transition-all"
+                  placeholder="Enter your password"
+                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#3B82F6] focus:bg-white focus:ring-2 focus:ring-[#3B82F6]/15 rounded-lg py-2.5 pl-10 pr-4 text-sm text-[#0F172A] placeholder-[#94A3B8] outline-none transition-all"
                   required
                 />
               </div>
@@ -149,34 +152,42 @@ export default function AuthScreen() {
 
             {isSignUp && (
               <div>
-                <label className="block text-[10px] font-bold font-display uppercase tracking-wider text-[#475569] mb-1.5">
+                <label
+                  htmlFor="auth-confirm-password-input"
+                  className="block text-sm font-medium text-[#0F172A] mb-1.5"
+                >
                   Confirm Password
                 </label>
                 <div className="relative">
-                  <KeyRound className="absolute left-3.5 top-3.5 w-4 h-4 text-[#94A3B8]" />
+                  <KeyRound className="absolute left-3.5 top-3 w-4 h-4 text-[#94A3B8]" />
                   <input
                     id="auth-confirm-password-input"
                     type="password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#3B82F6] rounded-xl py-3 pl-10 pr-4 text-xs font-sans text-[#0F172A] placeholder-[#94A3B8] outline-none transition-all"
+                    placeholder="Re-enter your password"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#3B82F6] focus:bg-white focus:ring-2 focus:ring-[#3B82F6]/15 rounded-lg py-2.5 pl-10 pr-4 text-sm text-[#0F172A] placeholder-[#94A3B8] outline-none transition-all"
                     required
                   />
                 </div>
               </div>
             )}
 
-            {/* Error & Success prompts */}
             {error && (
-              <div className="flex items-start gap-2 bg-[#FEF2F2] border border-[#FCA5A5] p-3 rounded-xl text-xs text-[#DC2626]" id="auth-error-msg">
+              <div
+                className="flex items-start gap-2.5 bg-[#FEF2F2] border border-[#FCA5A5] p-3 rounded-lg text-xs text-[#DC2626]"
+                id="auth-error-msg"
+              >
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
             {success && (
-              <div className="flex items-start gap-2 bg-[#ECFDF5] border border-[#A7F3D0] p-3 rounded-xl text-xs text-[#059669]" id="auth-success-msg">
+              <div
+                className="flex items-start gap-2.5 bg-[#ECFDF5] border border-[#A7F3D0] p-3 rounded-lg text-xs text-[#059669]"
+                id="auth-success-msg"
+              >
                 <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{success}</span>
               </div>
@@ -186,31 +197,19 @@ export default function AuthScreen() {
               id="auth-submit-btn"
               type="submit"
               disabled={loading}
-              className="w-full bg-[#3B82F6] hover:bg-[#2563EB] text-white font-bold font-display text-xs py-3.5 rounded-xl shadow-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+              className="w-full bg-[#3B82F6] hover:bg-[#2563EB] text-white font-medium text-sm py-2.5 px-4 rounded-lg shadow-2xs flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 mt-2"
             >
-              {loading ? (
-                <span>Executing authentication...</span>
-              ) : isSignUp ? (
-                <>
-                  <UserPlus className="w-4 h-4" />
-                  Create Free Account
-                </>
-              ) : (
-                <>
-                  <LogIn className="w-4 h-4" />
-                  Sign In to Workspace
-                </>
-              )}
+              {loading ? "Signing in..." : isSignUp ? "Create Account" : "Sign In"}
             </button>
 
-            {/* OR separator */}
+            {/* Divider */}
             <div className="relative flex py-2 items-center">
-              <div className="flex-grow border-t border-[#E2E8F0]"></div>
-              <span className="flex-shrink mx-4 text-[10px] text-[#94A3B8] font-bold font-display uppercase tracking-wider">or sign in with</span>
-              <div className="flex-grow border-t border-[#E2E8F0]"></div>
+              <div className="flex-grow border-t border-[#E2E8F0]" />
+              <span className="shrink-0 mx-3 text-xs text-[#64748B]">or continue with</span>
+              <div className="flex-grow border-t border-[#E2E8F0]" />
             </div>
 
-            {/* Google Sign-In button */}
+            {/* Google Sign-In */}
             <button
               id="google-signin-btn"
               type="button"
@@ -220,17 +219,17 @@ export default function AuthScreen() {
                 setLoading(true);
                 try {
                   await loginWithGoogle();
-                  setSuccess("Successfully authenticated via Google!");
+                  setSuccess("Signed in with Google.");
                 } catch (err: any) {
-                  setError(err?.message || "Google Authentication failed.");
+                  setError(err?.message || "Google authentication failed.");
                 } finally {
                   setLoading(false);
                 }
               }}
               disabled={loading}
-              className="w-full bg-white hover:bg-[#F8FAFC] text-[#0F172A] font-bold font-display text-xs py-3.5 rounded-xl border border-[#E2E8F0] shadow-xs uppercase tracking-wider flex items-center justify-center gap-2.5 transition-all cursor-pointer disabled:opacity-50"
+              className="w-full bg-white hover:bg-[#F8FAFC] text-[#0F172A] font-medium text-sm py-2.5 px-4 rounded-lg border border-[#E2E8F0] hover:border-[#CBD5E1] flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
             >
-              <svg className="w-4 h-4" viewBox="0 0 24 24">
+              <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   fill="#4285F4"
                   d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v3.91h6.63c-.29 1.53-1.14 2.82-2.4 3.68v3.05h3.89c2.28-2.1 3.62-5.19 3.62-8.57z"
@@ -248,34 +247,24 @@ export default function AuthScreen() {
                   d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.96 1.19 15.24 0 12 0 7.35 0 3.27 2.65 1.29 6.56l3.98 3.09c.95-2.85 3.6-4.9 6.73-4.9z"
                 />
               </svg>
-              <span>Instant Google Sign-In</span>
+              <span>Continue with Google</span>
             </button>
           </form>
 
-          {/* Sandbox Indicator banner */}
-          <div className="mt-6 border-t border-[#F1F5F9] pt-5 text-center">
+          {/* Storage Info Footer */}
+          <div className="mt-6 border-t border-[#F1F5F9] pt-4 text-center">
             {isFirebaseCloud ? (
-              <div className="flex items-center justify-center gap-1.5 text-[10px] text-[#059669] font-semibold font-display">
+              <div className="flex items-center justify-center gap-1.5 text-xs text-[#059669] font-medium">
                 <ShieldCheck className="w-4 h-4" />
-                <span>ACTIVE CLOUD ENCRYPTION SECURED</span>
+                <span>Cloud workspace sync enabled</span>
               </div>
             ) : (
-              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-4 text-left">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#D97706] mb-1 font-display">
-                  <Zap className="w-4 h-4" />
-                  <span>WORKSPACE SANDBOX ACTIVE</span>
-                </div>
-                <p className="text-[10px] text-[#475569] leading-relaxed">
-                  Your uploaded datasets are secured and strictly isolated inside your own client local storage container.
-                </p>
-              </div>
+              <p className="text-xs text-[#64748B] leading-relaxed">
+                Local workspace mode: uploaded datasets are stored privately in your browser.
+              </p>
             )}
           </div>
         </div>
-
-        <p className="text-center text-[10px] text-[#94A3B8] mt-6 font-mono">
-          EMPulseAI Dashboard • Version 1.2.0 (TLS Encrypted)
-        </p>
       </div>
     </div>
   );
