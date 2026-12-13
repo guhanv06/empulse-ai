@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { EmployeeReview, ClusterTfidf, TopicItem } from "../types";
 import { AlertCircle } from "lucide-react";
 import ExportDropdown from "./ExportDropdown";
@@ -33,6 +33,12 @@ export default function TabClusters({
   onExportJSON
 }: TabClustersProps) {
   const [selectedCluster, setSelectedCluster] = useState<string>(metaClusters[0] || "Cluster 0");
+
+  useEffect(() => {
+    if (metaClusters.length > 0 && !metaClusters.includes(selectedCluster)) {
+      setSelectedCluster(metaClusters[0]);
+    }
+  }, [metaClusters, selectedCluster]);
 
   const clusterRows = useMemo(() => {
     return filteredRows.filter((r) => r.cluster === selectedCluster);

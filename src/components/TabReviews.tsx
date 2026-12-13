@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { EmployeeReview } from "../types";
 import { Search, ChevronLeft, ChevronRight, Eye, X, ArrowUpDown } from "lucide-react";
 import ExportDropdown from "./ExportDropdown";
@@ -47,12 +47,18 @@ export default function TabReviews({ filteredRows, onExportCSV, onExportJSON }: 
   }, [searchedRows, sortBy]);
 
   const totalPages = Math.ceil(sortedRows.length / rowsPerPage);
+  const safePage = Math.min(currentPage, Math.max(totalPages, 1));
+
+  useEffect(() => {
+    if (currentPage > Math.max(totalPages, 1)) {
+      setCurrentPage(Math.max(totalPages, 1));
+    }
+  }, [currentPage, totalPages]);
 
   const currentTableRows = useMemo(() => {
-    const page = Math.min(currentPage, Math.max(totalPages, 1));
-    const start = (page - 1) * rowsPerPage;
+    const start = (safePage - 1) * rowsPerPage;
     return sortedRows.slice(start, start + rowsPerPage);
-  }, [sortedRows, currentPage, totalPages]);
+  }, [sortedRows, safePage]);
 
   const handlePageChange = (direction: "prev" | "next") => {
     if (direction === "prev") {
@@ -230,11 +236,11 @@ export default function TabReviews({ filteredRows, onExportCSV, onExportJSON }: 
             <span className="text-xs text-[#475569] tabular-nums">
               Showing{" "}
               <span className="text-[#0F172A] font-semibold">
-                {((currentPage - 1) * rowsPerPage + 1).toLocaleString()}
+                {((safePage - 1) * rowsPerPage + 1).toLocaleString()}
               </span>{" "}
               to{" "}
               <span className="text-[#0F172A] font-semibold">
-                {Math.min(sortedRows.length, currentPage * rowsPerPage).toLocaleString()}
+                {Math.min(sortedRows.length, safePage * rowsPerPage).toLocaleString()}
               </span>{" "}
               of <span className="text-[#0F172A] font-semibold">{sortedRows.length.toLocaleString()}</span> entries
             </span>
@@ -242,9 +248,9 @@ export default function TabReviews({ filteredRows, onExportCSV, onExportJSON }: 
               <button
                 type="button"
                 onClick={() => handlePageChange("prev")}
-                disabled={currentPage === 1}
+                disabled={safePage === 1}
                 className={`flex items-center p-1.5 rounded-lg border border-[#E2E8F0] transition-colors ${
-                  currentPage === 1
+                  safePage === 1
                     ? "text-[#94A3B8] bg-[#F8FAFC] cursor-not-allowed"
                     : "text-[#0F172A] bg-white hover:bg-[#F1F5F9] cursor-pointer"
                 }`}
@@ -252,14 +258,14 @@ export default function TabReviews({ filteredRows, onExportCSV, onExportJSON }: 
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <span className="text-xs text-[#0F172A] font-medium px-2 tabular-nums">
-                Page {currentPage} of {totalPages}
+                Page {safePage} of {totalPages}
               </span>
               <button
                 type="button"
                 onClick={() => handlePageChange("next")}
-                disabled={currentPage === totalPages}
+                disabled={safePage === totalPages}
                 className={`flex items-center p-1.5 rounded-lg border border-[#E2E8F0] transition-colors ${
-                  currentPage === totalPages
+                  safePage === totalPages
                     ? "text-[#94A3B8] bg-[#F8FAFC] cursor-not-allowed"
                     : "text-[#0F172A] bg-white hover:bg-[#F1F5F9] cursor-pointer"
                 }`}

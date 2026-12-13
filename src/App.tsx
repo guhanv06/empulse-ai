@@ -296,7 +296,8 @@ function DashboardContainer() {
 
   // Helper for parsing CSV headers RFC compliant
   const parseCsvHeaders = (text: string): string[] => {
-    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const cleanText = text.replace(/^\uFEFF/, "");
+    const lines = cleanText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     if (lines.length === 0) return [];
     const firstLine = lines[0];
     const result: string[] = [];
@@ -326,40 +327,52 @@ function DashboardContainer() {
   const detectFieldMap = (headers: string[]): Record<string, string> => {
     const mapping: Record<string, string> = {};
     const cleanHeaders = headers.map(h => h.toLowerCase());
+    const usedHeaders = new Set<string>();
 
-    const findMatch = (keys: string[]): string => {
-      const idx = cleanHeaders.findIndex(h => keys.some(k => {
-        if (k.startsWith("^") && k.endsWith("$")) {
-          return h === k.slice(1, -1);
+    const findMatch = (patterns: (string | RegExp)[]): string => {
+      for (const pattern of patterns) {
+        const idx = cleanHeaders.findIndex((h, i) => {
+          if (usedHeaders.has(headers[i])) return false;
+          if (pattern instanceof RegExp) {
+            return pattern.test(h);
+          }
+          if (pattern.startsWith("^") && pattern.endsWith("$")) {
+            return h === pattern.slice(1, -1);
+          }
+          return h === pattern || h.includes(pattern);
+        });
+        if (idx !== -1) {
+          usedHeaders.add(headers[idx]);
+          return headers[idx];
         }
-        return h === k || h.includes(k);
-      }));
-      return idx !== -1 ? headers[idx] : "";
+      }
+      return "";
     };
 
-    mapping["name"] = findMatch(["^name$", "^employee_name$", "^employee$", "emp_name", "username"]);
-    mapping["overall_rating"] = findMatch(["^rating$", "^overall_rating$", "^val$", "score", "stars", "rating_overall"]);
-    mapping["likes"] = findMatch(["^likes$", "^like$", "like_", "positive", "liked", "appreciate", "pros", "pro"]);
-    mapping["dislikes"] = findMatch(["^dislikes$", "^dislike$", "dislike_", "negative", "disliked", "frustrat", "complaint", "cons", "con"]);
+    mapping["name"] = findMatch(["^name$", "^employee_name$", "^employee name$", "^employee$", "emp_name", "username", "respondent email", "respondent"]);
+    mapping["overall_rating"] = findMatch(["^overall_rating$", "^rating$", "^val$", /overall.*rating/, "rating_overall", "stars", /\brating\b/, "score"]);
+    mapping["likes"] = findMatch(["^likes$", "^like$", "like_", /\blikes?\b/, "positive", "liked", "appreciate", /\bpros?\b/]);
+    mapping["dislikes"] = findMatch(["^dislikes$", "^dislike$", "dislike_", /\bdislikes?\b/, "negative", "disliked", "frustrat", "complaint", /\bcons?\b/]);
     
-    mapping["department"] = findMatch(["^department$", "^dept$", "team"]);
-    mapping["place"] = findMatch(["place", "location", "office", "city"]);
-    mapping["job_type"] = findMatch(["job_type", "jobtype", "employment_type", "schedule", "contract", "ft_pt"]);
-    mapping["date"] = findMatch(["^date$", "timestamp", "created_at", "time", "reviewed_at"]);
+    mapping["department"] = findMatch(["^department$", "^dept$", "department", "team"]);
+    mapping["place"] = findMatch(["^place$", "location", "office", "city"]);
+    mapping["job_type"] = findMatch(["^job_type$", "job_type", "jobtype", "employment_type", "employment type", "schedule", "contract", "ft_pt"]);
+    mapping["date"] = findMatch(["^date$", "timestamp", "submit time", "created_at", "reviewed_at", /\bdate\b/, /\btime\b/]);
 
-    mapping["work_life_balance"] = findMatch(["work_life", "balance", "wlb"]);
-    mapping["compensation"] = findMatch(["compensation", "salary", "pay", "benefits"]);
-    mapping["management"] = findMatch(["management", "manager", "leader"]);
-    mapping["growth_opportunities"] = findMatch(["growth", "career", "opportunities", "promotion"]);
-    mapping["workforce_diversity"] = findMatch(["diversity", "inclusion", "dei"]);
-    mapping["work_satisfaction"] = findMatch(["satisfaction", "satisfy", "happy"]);
+    mapping["work_life_balance"] = findMatch(["^work_life_balance$", "work_life", "work-life", "balance", "wlb"]);
+    mapping["compensation"] = findMatch(["^compensation$", "compensation", "salary", "pay", "benefits"]);
+    mapping["management"] = findMatch(["^management$", "management", "manager", "leader"]);
+    mapping["growth_opportunities"] = findMatch(["^growth_opportunities$", "growth", "career", "opportunities", "promotion"]);
+    mapping["workforce_diversity"] = findMatch(["^workforce_diversity$", "diversity", "inclusion", "dei"]);
+    mapping["work_satisfaction"] = findMatch(["^work_satisfaction$", "satisfaction", "satisfy", "happy"]);
 
     return mapping;
   };
 
   // Re-serialize headers representing user mappings
   const remapCsvText = (text: string, mapping: Record<string, string>): string => {
-    const lines = text.split(/\r?\n/);
+    const cleanText = text.replace(/^\uFEFF/, "");
+    const lines = cleanText.split(/\r?\n/);
     if (lines.length === 0) return text;
 
     const rawHeaders = parseCsvHeaders(lines[0]);
@@ -390,7 +403,7 @@ function DashboardContainer() {
     setErrorMessage("");
     const reader = new FileReader();
     reader.onload = (e) => {
-      const text = e.target?.result as string;
+      const text = ((e.target?.result as string) || "").replace(/^\uFEFF/, "");
       if (!text || text.trim().length === 0) {
         setErrorMessage("The uploaded file is empty.");
         return;
@@ -451,11 +464,13 @@ function DashboardContainer() {
     if (file) {
       handleFileOnboarding(file);
     }
+    e.target.value = "";
   };
 
   // Local calculation fallback if backend server is offline or fails
   const computeClientFallbackNLP = (csvText: string, fileName: string): AnalysisResponse => {
-    const lines = csvText.split(/\r?\n/).map(line => {
+    const normalizedCsv = csvText.replace(/^\uFEFF/, "");
+    const lines = normalizedCsv.split(/\r?\n/).map(line => {
       const result = [];
       let inQuotes = false;
       let field = "";
@@ -484,23 +499,31 @@ function DashboardContainer() {
         rec[h] = values[idx] || "";
       });
 
+      const recKeys = Object.keys(rec);
       let overallRating = 3;
-      const rKey = Object.keys(rec).find(k => k.includes("rating") || k === "val");
+      const rKey =
+        recKeys.find(k => k === "overall_rating" || k === "rating" || k === "val") ||
+        recKeys.find(k => k.includes("overall") && k.includes("rating")) ||
+        recKeys.find(k => k.includes("rating"));
       if (rKey) {
         const parsedR = parseFloat(rec[rKey]);
         if (!isNaN(parsedR) && parsedR >= 1 && parsedR <= 5) overallRating = Number(parsedR.toFixed(1));
       }
 
-      const likesKey = Object.keys(rec).find(k => {
-        const kl = k.toLowerCase();
-        return kl === "likes" || kl === "like" || kl.includes("like_") || kl.includes("positive") || kl.includes("liked") || kl.includes("appreciate") || kl.includes("pros") || kl.includes("pro");
-      });
+      const likesKey =
+        recKeys.find(k => k === "likes" || k === "like") ||
+        recKeys.find(k => {
+          const kl = k.toLowerCase();
+          return kl.includes("like_") || /\blikes?\b/.test(kl) || kl.includes("positive") || kl.includes("liked") || kl.includes("appreciate") || /\bpros?\b/.test(kl);
+        });
       const likes = likesKey ? rec[likesKey] : "";
 
-      const dislikesKey = Object.keys(rec).find(k => {
-        const kl = k.toLowerCase();
-        return kl === "dislikes" || kl === "dislike" || kl.includes("dislike_") || kl.includes("negative") || kl.includes("disliked") || kl.includes("frustrat") || kl.includes("complaint") || kl.includes("cons") || kl.includes("con");
-      });
+      const dislikesKey =
+        recKeys.find(k => k === "dislikes" || k === "dislike") ||
+        recKeys.find(k => {
+          const kl = k.toLowerCase();
+          return kl.includes("dislike_") || /\bdislikes?\b/.test(kl) || kl.includes("negative") || kl.includes("disliked") || kl.includes("frustrat") || kl.includes("complaint") || /\bcons?\b/.test(kl);
+        });
       const dislikes = dislikesKey ? rec[dislikesKey] : "";
 
       const likesAnalysis = analyzeSingleCommentLocal(likes, true);
@@ -924,6 +947,7 @@ function DashboardContainer() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   // Trigger JSON Export
@@ -986,6 +1010,7 @@ function DashboardContainer() {
     let count = 0;
     if (filters.departments.length > 0) count++;
     if (filters.clusters.length > 0) count++;
+    if (filters.jobTypes.length > 0) count++;
     if (filters.places.length > 0) count++;
     if (filters.ratingMin > 1 || filters.ratingMax < 5) count++;
     if (filters.sentiment !== "All") count++;

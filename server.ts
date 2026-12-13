@@ -23,14 +23,15 @@ const upload = multer({
 
 // CSV RFC 4180-compliant parser in TS
 function parseCSV(content: string): Record<string, string>[] {
+  const normalizedContent = content.replace(/^\uFEFF/, "");
   const lines: string[][] = [];
   let row: string[] = [];
   let currentField = "";
   let inQuotes = false;
   
-  for (let i = 0; i < content.length; i++) {
-    const char = content[i];
-    const nextChar = content[i + 1];
+  for (let i = 0; i < normalizedContent.length; i++) {
+    const char = normalizedContent[i];
+    const nextChar = normalizedContent[i + 1];
     
     if (char === '"') {
       if (inQuotes && nextChar === '"') {
@@ -85,30 +86,41 @@ function parseCSV(content: string): Record<string, string>[] {
 // Map column fields to database objects nicely
 function cleanRowData(rawRecords: Record<string, string>[]): any[] {
   return rawRecords.map((r, index) => {
-    // Standardize rating
+    const keys = Object.keys(r);
+
+    // Standardize rating (prefer exact canonical key first)
     let ratingVal = 3;
-    const ratingKey = Object.keys(r).find(k => k.includes("rating") || k === "val");
+    const ratingKey =
+      keys.find(k => k === "overall_rating" || k === "rating" || k === "val") ||
+      keys.find(k => k.includes("overall") && k.includes("rating")) ||
+      keys.find(k => k.includes("rating"));
     if (ratingKey) {
       const parsed = parseFloat(r[ratingKey]);
       if (!isNaN(parsed) && parsed >= 1 && parsed <= 5) ratingVal = Number(parsed.toFixed(1));
     }
 
-    // Work out text columns with robust substring matching over the keys
-    const likesKey = Object.keys(r).find(k => {
-      const kl = k.toLowerCase();
-      return kl === "likes" || kl === "like" || kl.includes("like_") || kl.includes("positive") || kl.includes("liked") || kl.includes("appreciate") || kl.includes("pros") || kl.includes("pro");
-    });
+    // Work out text columns with exact key priority and safe boundary matching
+    const likesKey =
+      keys.find(k => k === "likes" || k === "like") ||
+      keys.find(k => {
+        const kl = k.toLowerCase();
+        return kl.includes("like_") || /\blikes?\b/.test(kl) || kl.includes("positive") || kl.includes("liked") || kl.includes("appreciate") || /\bpros?\b/.test(kl);
+      });
     const likes = likesKey ? r[likesKey] : "";
 
-    const dislikesKey = Object.keys(r).find(k => {
-      const kl = k.toLowerCase();
-      return kl === "dislikes" || kl === "dislike" || kl.includes("dislike_") || kl.includes("negative") || kl.includes("disliked") || kl.includes("frustrat") || kl.includes("complaint") || kl.includes("cons") || kl.includes("con");
-    });
+    const dislikesKey =
+      keys.find(k => k === "dislikes" || k === "dislike") ||
+      keys.find(k => {
+        const kl = k.toLowerCase();
+        return kl.includes("dislike_") || /\bdislikes?\b/.test(kl) || kl.includes("negative") || kl.includes("disliked") || kl.includes("frustrat") || kl.includes("complaint") || /\bcons?\b/.test(kl);
+      });
     const dislikes = dislikesKey ? r[dislikesKey] : "";
 
     // Sub-metrics
-    const parseMetric = (keys: string[], defaultVal = 3) => {
-      const foundKey = Object.keys(r).find(k => keys.some(key => k.includes(key)));
+    const parseMetric = (exactKey: string, metricKeys: string[], defaultVal = 3) => {
+      const foundKey =
+        keys.find(k => k === exactKey) ||
+        keys.find(k => metricKeys.some(key => k.includes(key)));
       if (foundKey) {
         const parsed = parseFloat(r[foundKey]);
         if (!isNaN(parsed) && parsed >= 1 && parsed <= 5) return Number(parsed.toFixed(1));
@@ -127,12 +139,12 @@ function cleanRowData(rawRecords: Record<string, string>[]): any[] {
       dislikes: dislikes,
       cluster: r.cluster || r.cluster_id || `Cluster ${index % 4}`,
       date: r.date || r.timestamp || r.created_at || new Date().toISOString().split("T")[0],
-      work_life_balance: parseMetric(["work_life", "balance", "wlb"]),
-      compensation: parseMetric(["compensation", "salary", "pay", "benefits"]),
-      management: parseMetric(["management", "manager", "leaders"]),
-      growth_opportunities: parseMetric(["growth", "career", "opportunities", "promotion"]),
-      workforce_diversity: parseMetric(["diversity", "inclusion", "dei"]),
-      work_satisfaction: parseMetric(["satisfaction", "satisfy", "happy"]),
+      work_life_balance: parseMetric("work_life_balance", ["work_life", "balance", "wlb"]),
+      compensation: parseMetric("compensation", ["compensation", "salary", "pay", "benefits"]),
+      management: parseMetric("management", ["management", "manager", "leaders"]),
+      growth_opportunities: parseMetric("growth_opportunities", ["growth", "career", "opportunities", "promotion"]),
+      workforce_diversity: parseMetric("workforce_diversity", ["diversity", "inclusion", "dei"]),
+      work_satisfaction: parseMetric("work_satisfaction", ["satisfaction", "satisfy", "happy"]),
     };
   });
 }
@@ -693,18 +705,20 @@ async function handleAnalysis(req: any, res: any) {
 
         const rows = cleanedRows.map((r, i) => {
           const aiData = sentimentMap.get(r.id);
+          const localRow = localAnalysis.rows[i];
           let item;
           if (aiData) {
+            const likesScore = Number(aiData.likes_score);
+            const dislikesScore = Number(aiData.dislikes_score);
             item = {
               ...r,
-              roberta_likes_label: aiData.likes_label,
-              roberta_likes_score: Number(aiData.likes_score.toFixed(3)),
-              roberta_dislikes_label: aiData.dislikes_label,
-              roberta_dislikes_score: Number(aiData.dislikes_score.toFixed(3)),
+              roberta_likes_label: aiData.likes_label || localRow.roberta_likes_label,
+              roberta_likes_score: Number((Number.isFinite(likesScore) ? likesScore : localRow.roberta_likes_score).toFixed(3)),
+              roberta_dislikes_label: aiData.dislikes_label || localRow.roberta_dislikes_label,
+              roberta_dislikes_score: Number((Number.isFinite(dislikesScore) ? dislikesScore : localRow.roberta_dislikes_score).toFixed(3)),
             };
           } else {
             // fall back gracefully
-            const localRow = localAnalysis.rows[i];
             item = {
               ...r,
               roberta_likes_label: localRow.roberta_likes_label,
@@ -722,8 +736,10 @@ async function handleAnalysis(req: any, res: any) {
           return item;
         });
 
-        // Use AI derived TF-IDF and BERTopic if parsed successfully, else fall back to beautiful math simulations
-        const finalTfidf = parsed.tfidf && Object.keys(parsed.tfidf).length > 0 ? parsed.tfidf : localAnalysis.tfidf;
+        // Use AI derived TF-IDF and BERTopic if parsed successfully, merging with local cluster coverage
+        const finalTfidf = parsed.tfidf && Object.keys(parsed.tfidf).length > 0
+          ? { ...localAnalysis.tfidf, ...parsed.tfidf }
+          : localAnalysis.tfidf;
         const finalBertopic = parsed.bertopic && parsed.bertopic.likes_topics && parsed.bertopic.likes_topics.length > 0
           ? parsed.bertopic
           : localAnalysis.bertopic;
